@@ -39,8 +39,20 @@ public record TaskResponse(
     int? ParentTaskId = null,
     int SubtaskCount = 0,
     int SubtasksDone = 0,
-    decimal SubtasksHours = 0m
+    decimal SubtasksHours = 0m,
+    // Named references the screens show in dropdowns and tables (they read project.project_name,
+    // task_list.name, milestone.milestone_name, associated_team.name). Without them a dropdown
+    // can only print the raw id.
+    TaskProjectRef? Project = null,
+    TaskTaskListRef? TaskList = null,
+    TaskMilestoneRef? Milestone = null,
+    TaskTeamRef? AssociatedTeam = null
 );
+
+public record TaskProjectRef(int Id, string ProjectName);
+public record TaskTaskListRef(int Id, string Name);
+public record TaskMilestoneRef(int Id, string MilestoneName);
+public record TaskTeamRef(int Id, string Name);
 
 public record TaskPagedResponseDto(
     int Total,

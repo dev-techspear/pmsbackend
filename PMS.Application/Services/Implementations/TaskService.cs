@@ -79,7 +79,11 @@ public class TaskService : BaseService<TaskService>, ITaskService
         .Include(t => t.PriorityMaster)
         .Include(t => t.Assignee)
         .Include(t => t.Owners)
-        .Include(t => t.Assignees);
+        .Include(t => t.Assignees)
+        .Include(t => t.Project)
+        .Include(t => t.TaskList)
+        .Include(t => t.Milestone)
+        .Include(t => t.AssociatedTeam);
 
     public async Task<TaskResponse> CreateTaskAsync(CreateTaskRequest request, string actorId)
     {
@@ -284,7 +288,11 @@ public class TaskService : BaseService<TaskService>, ITaskService
         t.Owners?.Select(MapUserBase).Where(x => x != null).Select(x => x!) ?? Enumerable.Empty<UserResponseBaseDto>(),
         t.Assignees?.Select(MapUserBase).Where(x => x != null).Select(x => x!) ?? Enumerable.Empty<UserResponseBaseDto>(),
         t.CreatedAt, t.UpdatedAt,
-        t.ParentTaskId, stats?.Count ?? 0, stats?.Done ?? 0, stats?.Hours ?? 0m
+        t.ParentTaskId, stats?.Count ?? 0, stats?.Done ?? 0, stats?.Hours ?? 0m,
+        t.Project == null ? null : new TaskProjectRef(t.Project.Id, t.Project.ProjectName),
+        t.TaskList == null ? null : new TaskTaskListRef(t.TaskList.Id, t.TaskList.Name),
+        t.Milestone == null ? null : new TaskMilestoneRef(t.Milestone.Id, t.Milestone.MilestoneName),
+        t.AssociatedTeam == null ? null : new TaskTeamRef(t.AssociatedTeam.Id, t.AssociatedTeam.Name)
     );
 }
 
