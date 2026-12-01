@@ -120,7 +120,7 @@ public class ProjectService : BaseService<ProjectService>, IProjectService
         }, nameof(CreateProjectAsync));
     }
 
-    public async Task<ProjectListResponseDto> GetProjectsAsync(int skip, int limit, string? search, int? statusId, bool? isArchived)
+    public async Task<ProjectListResponseDto> GetProjectsAsync(int skip, int limit, string? search, int? statusId, bool? isArchived, string? publicId = null, int? priorityId = null, int? personId = null)
     {
         return await ExecuteAsync(async () =>
         {
@@ -141,6 +141,19 @@ public class ProjectService : BaseService<ProjectService>, IProjectService
             if (isArchived.HasValue)
             {
                 queryable = queryable.Where(p => p.IsArchived == isArchived.Value);
+            }
+            if (!string.IsNullOrWhiteSpace(publicId))
+            {
+                queryable = queryable.Where(p => p.PublicId == publicId);
+            }
+            if (priorityId.HasValue)
+            {
+                queryable = queryable.Where(p => p.PriorityId == priorityId);
+            }
+            if (personId.HasValue)
+            {
+                queryable = queryable.Where(p => p.OwnerId == personId || p.ProjectManagerId == personId
+                    || p.DeliveryHeadId == personId || p.TeamMembers.Any(m => m.UserId == personId));
             }
 
             var total = await queryable.CountAsync();

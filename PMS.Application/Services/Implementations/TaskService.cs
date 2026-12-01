@@ -139,7 +139,7 @@ public class TaskService : BaseService<TaskService>, ITaskService
         }, nameof(CreateTaskAsync));
     }
 
-    public async Task<TaskPagedResponseDto> GetTasksAsync(int skip, int limit, int? projectId, int? taskListId, int? statusId, int? assigneeId, int? parentTaskId = null, bool topLevelOnly = false)
+    public async Task<TaskPagedResponseDto> GetTasksAsync(int skip, int limit, int? projectId, int? taskListId, int? statusId, int? assigneeId, int? parentTaskId = null, bool topLevelOnly = false, string? search = null, string? publicId = null, int? priorityId = null, int? personId = null)
     {
         return await ExecuteAsync(async () =>
         {
@@ -151,6 +151,18 @@ public class TaskService : BaseService<TaskService>, ITaskService
             if (assigneeId.HasValue) queryable = queryable.Where(t => t.AssigneeId == assigneeId);
             if (parentTaskId.HasValue) queryable = queryable.Where(t => t.ParentTaskId == parentTaskId);
             if (topLevelOnly) queryable = queryable.Where(t => t.ParentTaskId == null);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.ToLower();
+                queryable = queryable.Where(t => t.TaskName.ToLower().Contains(term));
+            }
+            if (!string.IsNullOrWhiteSpace(publicId)) queryable = queryable.Where(t => t.PublicId == publicId);
+            if (priorityId.HasValue) queryable = queryable.Where(t => t.PriorityId == priorityId);
+            if (personId.HasValue)
+            {
+                queryable = queryable.Where(t => t.AssigneeId == personId || t.OwnerId == personId
+                    || t.Assignees.Any(u => u.Id == personId) || t.Owners.Any(u => u.Id == personId));
+            }
 
             var total = await queryable.CountAsync();
             var items = await queryable.OrderByDescending(t => t.Id).Skip(skip).Take(limit).ToListAsync();
@@ -317,12 +329,17 @@ public class TaskListService : BaseService<TaskListService>, ITaskListService
         }, nameof(CreateTaskListAsync));
     }
 
-    public async Task<IEnumerable<TaskListResponse>> GetTaskListsAsync(int? projectId)
+    public async Task<IEnumerable<TaskListResponse>> GetTaskListsAsync(int? projectId, string? search = null)
     {
         return await ExecuteAsync(async () =>
         {
             var queryable = _context.TaskLists.ScopeTaskLists(_scope).Include(tl => tl.Tasks).AsQueryable();
             if (projectId.HasValue) queryable = queryable.Where(tl => tl.ProjectId == projectId);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.ToLower();
+                queryable = queryable.Where(tl => tl.Name.ToLower().Contains(term));
+            }
             var items = await queryable.OrderBy(tl => tl.Id).ToListAsync();
             return items.Select(tl => MapToTaskListResponse(tl, tl.Tasks?.Count ?? 0));
         }, nameof(GetTaskListsAsync));
