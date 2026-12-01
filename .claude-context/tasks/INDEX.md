@@ -35,8 +35,8 @@ Spec: `02_Projects/PMS_Assistant_PLAN.md`. Native .NET, NVIDIA model, history in
 | BD017 | Pending-operation engine, task and task-list creation | pmsbackend | BD012, DB001 | P2 | Pending |
 | BD018 | Project, issue and milestone creation flows | pmsbackend | BD017 | P2 | Pending |
 | BD019 | Assistant hardening: injection, redaction and abuse tests | pmsbackend | BD018 | P2 | Pending |
-| FD003 | Assistant panel shell (launcher, window, input) on mock data | pmsfrontend | none | P2 | Pending |
-| FD004 | Message renderer, data cards and inline confirmation | pmsfrontend | FD003 | P2 | Pending |
+| FD003 | Assistant panel shell (launcher, window, input) on mock data | pmsfrontend | none | P2 | PASS |
+| FD004 | Message renderer, data cards and inline confirmation | pmsfrontend | FD003 | P2 | PASS |
 | FD005 | Chat create forms: task and task list | pmsfrontend | FD004 | P2 | Pending |
 | FD006 | Chat create forms: project, issue and milestone | pmsfrontend | FD005 | P2 | Pending |
 | FI003 | Assistant API client and useAssistant hook | pmsfrontend | BD010, BD012, FD003 | P2 | Pending |
