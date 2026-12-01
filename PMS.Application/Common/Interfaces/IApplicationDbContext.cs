@@ -28,6 +28,9 @@ public interface IApplicationDbContext
     DbSet<ProjectCredentialUserAccess> ProjectCredentialUserAccesses { get; }
     DbSet<ProjectCredentialAccessLog> ProjectCredentialAccessLogs { get; }
     DbSet<PasswordResetToken> PasswordResetTokens { get; }
+    DbSet<AssistantSession> AssistantSessions { get; }
+    DbSet<AssistantMessage> AssistantMessages { get; }
+    DbSet<AssistantPendingOperation> AssistantPendingOperations { get; }
     DbSet<ProjectLink> ProjectLinks { get; }
     DbSet<ProjectLinkRoleAccess> ProjectLinkRoleAccesses { get; }
     DbSet<ProjectLinkUserAccess> ProjectLinkUserAccesses { get; }

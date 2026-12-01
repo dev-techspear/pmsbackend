@@ -34,6 +34,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<ProjectCredentialUserAccess> ProjectCredentialUserAccesses => Set<ProjectCredentialUserAccess>();
     public DbSet<ProjectCredentialAccessLog> ProjectCredentialAccessLogs => Set<ProjectCredentialAccessLog>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<AssistantSession> AssistantSessions => Set<AssistantSession>();
+    public DbSet<AssistantMessage> AssistantMessages => Set<AssistantMessage>();
+    public DbSet<AssistantPendingOperation> AssistantPendingOperations => Set<AssistantPendingOperation>();
     public DbSet<ProjectLink> ProjectLinks => Set<ProjectLink>();
     public DbSet<ProjectLinkRoleAccess> ProjectLinkRoleAccesses => Set<ProjectLinkRoleAccess>();
     public DbSet<ProjectLinkUserAccess> ProjectLinkUserAccesses => Set<ProjectLinkUserAccess>();
@@ -545,6 +548,37 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<PasswordResetToken>().HasIndex(t => t.UserId);
         modelBuilder.Entity<PasswordResetToken>().HasOne(t => t.User).WithMany()
             .HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        // Assistant history. Messages and pending operations belong to a session; the session belongs to a user.
+        // Operation.UserId is NoAction: cascading both the session and the user would be two cascade paths.
+        modelBuilder.Entity<AssistantSession>().Property(s => s.CreatedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<AssistantSession>().Property(s => s.LastActivityAt).HasColumnType("datetime2");
+        modelBuilder.Entity<AssistantSession>().HasIndex(s => s.UserId);
+        modelBuilder.Entity<AssistantSession>().HasIndex(s => new { s.UserId, s.LastActivityAt });
+        modelBuilder.Entity<AssistantSession>().HasOne(s => s.User).WithMany()
+            .HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<AssistantMessage>().Property(m => m.Role).HasMaxLength(PMS.Domain.Constants.AppConstants.AssistantRoleMaxLength);
+        modelBuilder.Entity<AssistantMessage>().Property(m => m.ResponseType).HasMaxLength(PMS.Domain.Constants.AppConstants.AssistantResponseTypeMaxLength);
+        modelBuilder.Entity<AssistantMessage>().Property(m => m.Content).HasColumnType("nvarchar(max)");
+        modelBuilder.Entity<AssistantMessage>().Property(m => m.DataJson).HasColumnType("nvarchar(max)");
+        modelBuilder.Entity<AssistantMessage>().Property(m => m.CreatedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<AssistantMessage>().HasIndex(m => m.SessionId);
+        modelBuilder.Entity<AssistantMessage>().HasIndex(m => new { m.SessionId, m.CreatedAt });
+        modelBuilder.Entity<AssistantMessage>().HasOne(m => m.Session).WithMany(s => s.Messages)
+            .HasForeignKey(m => m.SessionId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.FormType).HasMaxLength(PMS.Domain.Constants.AppConstants.AssistantFormTypeMaxLength);
+        modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.PayloadJson).HasColumnType("nvarchar(max)");
+        modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.ExpiresAt).HasColumnType("datetime2");
+        modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.ConsumedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.CreatedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<AssistantPendingOperation>().HasIndex(o => o.SessionId);
+        modelBuilder.Entity<AssistantPendingOperation>().HasIndex(o => o.UserId);
+        modelBuilder.Entity<AssistantPendingOperation>().HasOne(o => o.Session).WithMany(s => s.PendingOperations)
+            .HasForeignKey(o => o.SessionId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AssistantPendingOperation>().HasOne(o => o.User).WithMany()
+            .HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.NoAction);
 
         // Project links & notes (same sharing model as documents)
         modelBuilder.Entity<ProjectLink>().HasQueryFilter(x => !x.IsDeleted);
