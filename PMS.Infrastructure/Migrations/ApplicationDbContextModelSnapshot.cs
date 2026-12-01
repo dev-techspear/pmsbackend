@@ -53,6 +53,112 @@ namespace PMS.Infrastructure.Migrations
                     b.ToTable("issue_assignees", "pms");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.AssistantMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DataJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResponseType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("SessionId", "CreatedAt");
+
+                    b.ToTable("assistant_messages", "pms");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.AssistantPendingOperation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FormType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("assistant_pending_operations", "pms");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.AssistantSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LastActivityAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "LastActivityAt");
+
+                    b.ToTable("assistant_sessions", "pms");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.AuditFieldsMapping", b =>
                 {
                     b.Property<long>("ID")
@@ -2042,6 +2148,47 @@ namespace PMS.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.AssistantMessage", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.AssistantSession", "Session")
+                        .WithMany("Messages")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.AssistantPendingOperation", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.AssistantSession", "Session")
+                        .WithMany("PendingOperations")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.AssistantSession", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.AuditLogDetails", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.AuditLogs", "AuditLog")
@@ -2868,6 +3015,13 @@ namespace PMS.Infrastructure.Migrations
                         .HasForeignKey("IssuesId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.AssistantSession", b =>
+                {
+                    b.Navigation("Messages");
+
+                    b.Navigation("PendingOperations");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.AuditLogs", b =>

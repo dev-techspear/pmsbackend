@@ -126,6 +126,16 @@ public static class AppConstants
     public const int ChatRateLimitPermits = 30;
     public const int ChatRateLimitWindowMinutes = 1;
 
+    // Assistant (chatbot). Role and response-type values stored on assistant messages.
+    public const string AssistantRoleUser = "user";
+    public const string AssistantRoleAssistant = "assistant";
+    public const string AssistantResponseChat = "chat";
+    public const string AssistantResponseForm = "form";
+    public const string AssistantResponseConfirmation = "confirmation";
+    public const int AssistantRoleMaxLength = 20;
+    public const int AssistantResponseTypeMaxLength = 20;
+    public const int AssistantFormTypeMaxLength = 40;
+
     public const string InvalidCredentialsMessage = "Invalid email or password.";
     public const string RegistrationReceivedMessage =
         "Registration received. An administrator must approve your account before you can sign in.";
