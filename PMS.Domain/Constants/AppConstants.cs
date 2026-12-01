@@ -172,6 +172,16 @@ public static class AppConstants
     public const int AssistantLlmRetryMaxDelaySeconds = 30;
     public const int AssistantLlmCircuitFailures = 5;
     public const int AssistantLlmCircuitWindowSeconds = 60;
+    public const string AssistantLlmChatCompletionsPath = "chat/completions";
+    public const string AssistantLlmAuthScheme = "Bearer";
+    public const string AssistantLlmToolChoiceAuto = "auto";
+    public const string AssistantLlmToolCallType = "function";
+    public const bool AssistantLlmStream = false;
+    public const bool AssistantLlmParallelToolCalls = false;
+    public const string AssistantLlmUnavailableMessage = "The assistant is temporarily unavailable.";
+    public const string AssistantLlmInvalidResponseMessage = "The assistant returned a response that could not be read.";
+    public const string AssistantLlmRejectedMessage = "The assistant could not complete that request.";
+    public static readonly int[] AssistantLlmRetryableStatusCodes = [429, 500, 502, 503, 504];
 
     public const string InvalidCredentialsMessage = "Invalid email or password.";
     public const string RegistrationReceivedMessage =
