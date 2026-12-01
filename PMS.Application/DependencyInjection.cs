@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectGroupService, ProjectGroupService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();
         services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<IAssistantHistoryService, AssistantHistoryService>();
         return services;
     }
 }
