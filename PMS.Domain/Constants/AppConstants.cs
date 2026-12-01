@@ -50,6 +50,7 @@ public static class AppConstants
     public const string PermUserDelete = "user-delete";
     public const string PermAutomationManage = "automation-manage";
     public const string PermAuditView = "audit-view";
+    public const string PermAssistantUse = "assistant-use";
 
     // Project chat
     public const int ChatMaxBodyLength = 4000;
