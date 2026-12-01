@@ -70,6 +70,19 @@ public class AccessScopeFilter : IAsyncActionFilter
                 return;
             }
 
+            // The assistant is usable only with assistant-use (Admin always can), for internal and external users alike.
+            if (_scope.IsLoaded && !_scope.IsAdmin
+                && ((context.ActionDescriptor as ControllerActionDescriptor)?.ControllerName ?? "")
+                    .Equals("Assistant", StringComparison.OrdinalIgnoreCase)
+                && _scope.Level(AppConstants.PermAssistantUse) == null)
+            {
+                context.Result = new ObjectResult(ApiResponse<object>.Fail("Access denied."))
+                {
+                    StatusCode = StatusCodes.Status403Forbidden,
+                };
+                return;
+            }
+
             if (_scope.IsExternal && !_scope.IsAdmin)
             {
                 var controller = (context.ActionDescriptor as ControllerActionDescriptor)?.ControllerName ?? "";
@@ -176,6 +189,10 @@ public static class ExternalPermissionMap
         // Audit log: read-only, needs audit-view.
         if (controller.Equals("Audit", StringComparison.OrdinalIgnoreCase))
             return isRead ? AppConstants.PermAuditView : null;
+
+        // Assistant: every call needs assistant-use. Off unless a role is given it (Admin is seeded with it).
+        if (controller.Equals("Assistant", StringComparison.OrdinalIgnoreCase))
+            return AppConstants.PermAssistantUse;
 
         // Project chat: reading (and marking read) needs chat-view, writing needs chat-post.
         if (controller.Equals("Chat", StringComparison.OrdinalIgnoreCase))

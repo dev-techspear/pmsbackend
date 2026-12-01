@@ -202,6 +202,9 @@ public class AccessScopeTests
     [InlineData("Users", "DELETE", "/api/v1/users/5", "user-delete")]
     [InlineData("Audit", "GET", "/api/v1/audit", "audit-view")]
     [InlineData("Audit", "POST", "/api/v1/audit", null)]
+    [InlineData("Assistant", "GET", "/api/v1/assistant/session", "assistant-use")]
+    [InlineData("Assistant", "POST", "/api/v1/assistant/chat", "assistant-use")]
+    [InlineData("Assistant", "DELETE", "/api/v1/assistant/session", "assistant-use")]
     [InlineData("Projects", "GET", "/api/v1/projects", "proj-view")]
     [InlineData("Projects", "POST", "/api/v1/projects", "proj-create")]
     [InlineData("Projects", "PUT", "/api/v1/projects/3", "proj-edit")]
@@ -253,7 +256,7 @@ public class AccessScopeTests
         var reachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Auth", "Masters", "Users", "Projects", "ProjectGroups", "ProjectTemplates", "Documents",
-            "Tasks", "TaskLists", "Issues", "Milestones", "TimeLogs", "Timesheets", "Teams", "Chat", "Credentials", "ProjectLinks", "ProjectNotes", "Audit",
+            "Tasks", "TaskLists", "Issues", "Milestones", "TimeLogs", "Timesheets", "Teams", "Chat", "Credentials", "ProjectLinks", "ProjectNotes", "Audit", "Assistant",
         };
         // Graph = searches the whole company directory (names/emails of every employee).
         var closed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Graph" };

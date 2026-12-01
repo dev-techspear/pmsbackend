@@ -64,7 +64,7 @@ public static class DbInitializer
          "team-view":true,"team-create":true,"team-edit":true,"team-delete":true,
          "report-view":true,"report-export":true,
          "settings-view":true,"settings-edit":true,"role-manage":true,"automation-manage":true,
-         "audit-view":true}
+         "audit-view":true,"assistant-use":true}
         """;
 
         // "Freelancer" is the restricted role for external (email + password) users: empty permission set.
@@ -90,6 +90,10 @@ public static class DbInitializer
             {
                 // Admin gained a new permission: tick it on an existing Admin role without touching the rest.
                 role.Permissions = role.Permissions.TrimEnd().TrimEnd('}').TrimEnd() + ",\"audit-view\":true}";
+            }
+            else if (roleName == "Admin" && !role.Permissions.Contains("\"assistant-use\""))
+            {
+                role.Permissions = role.Permissions.TrimEnd().TrimEnd('}').TrimEnd() + ",\"assistant-use\":true}";
             }
         }
     }
