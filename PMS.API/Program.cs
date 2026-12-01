@@ -23,6 +23,13 @@ builder.Services.AddApplicationServices();
 builder.Services.AddHttpClient<PMS.Application.Common.Interfaces.IMailSender, PMS.Infrastructure.Services.TechspearMailClient>();
 builder.Services.AddSingleton(new PMS.Application.Common.PasswordResetSettings(
     builder.Configuration["Frontend:BaseUrl"] ?? (builder.Environment.IsDevelopment() ? "http://localhost:3018" : "")));
+// Off by default. A missing key is fatal only when the feature is switched on; the value comes from configuration.
+builder.Services.AddOptions<PMS.Application.Common.AssistantOptions>()
+    .Bind(builder.Configuration.GetSection(PMS.Application.Common.AssistantOptions.SectionName))
+    .Validate(
+        options => !options.Enabled || !string.IsNullOrWhiteSpace(options.Nvidia.ApiKey),
+        "Assistant:Nvidia:ApiKey is required when Assistant:Enabled is true.")
+    .ValidateOnStart();
 
 // 2. JWT Authentication.
 //
@@ -266,6 +273,9 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+// A switched-off assistant has no routes: 404, and startup does not require a key.
+app.Use(PMS.API.Security.AssistantFeatureGate.InvokeAsync);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

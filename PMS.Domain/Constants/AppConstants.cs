@@ -126,6 +126,52 @@ public static class AppConstants
     public const int ChatRateLimitPermits = 30;
     public const int ChatRateLimitWindowMinutes = 1;
 
+    // Assistant. Every limit and contract string the feature uses lives here.
+    public const string AssistantRoleUser = "user";
+    public const string AssistantRoleAssistant = "assistant";
+    public const string AssistantRoleSystem = "system";
+    public const string AssistantRoleTool = "tool";
+    public const string AssistantResponseChat = "chat";
+    public const string AssistantResponseForm = "form";
+    public const string AssistantResponseConfirmation = "confirmation";
+    public const string AssistantActionSubmitForm = "submit_form";
+    public const string AssistantActionConfirm = "confirm";
+    public const string AssistantActionCancel = "cancel";
+    public const string AssistantFormCreateTask = "create_task";
+    public const string AssistantFormCreateProject = "create_project";
+    public const string AssistantFormCreateIssue = "create_issue";
+    public const string AssistantFormCreateTaskList = "create_tasklist";
+    public const string AssistantFormCreateMilestone = "create_milestone";
+    public const string AssistantDataProjects = "projects";
+    public const string AssistantDataTasks = "tasks";
+    public const string AssistantDataTaskLists = "task_lists";
+    public const string AssistantDataIssues = "issues";
+    public const string AssistantDataMilestones = "milestones";
+    public const string AssistantDataTimeLogs = "time_logs";
+    public const string AssistantApiPrefix = "/api/v1/assistant";
+    public const string AssistantRateLimitPolicy = "assistant";
+    public const int AssistantRoleMaxLength = 20;
+    public const int AssistantResponseTypeMaxLength = 20;
+    public const int AssistantFormTypeMaxLength = 40;
+    public const int AssistantMaxMessageLength = 2000;
+    public const int AssistantHistoryTurns = 20;
+    public const int AssistantToolResultCap = 25;
+    public const int AssistantMaxToolRounds = 5;
+    public const int AssistantPendingOperationMinutes = 15;
+    public const int AssistantDailyMessageCap = 200;
+    public const int AssistantSessionMessageCap = 50;
+    public const int AssistantSessionIdleMinutes = 30;
+    public const int AssistantRateLimitPermits = 10;
+    public const int AssistantRateLimitWindowMinutes = 1;
+    public const int AssistantLlmTimeoutSeconds = 60;
+    public const int AssistantLlmMaxTokens = 1024;
+    public const double AssistantLlmTemperature = 0.2;
+    public const int AssistantLlmMaxAttempts = 3;
+    public const int AssistantLlmRetryBaseDelaySeconds = 2;
+    public const int AssistantLlmRetryMaxDelaySeconds = 30;
+    public const int AssistantLlmCircuitFailures = 5;
+    public const int AssistantLlmCircuitWindowSeconds = 60;
+
     public const string InvalidCredentialsMessage = "Invalid email or password.";
     public const string RegistrationReceivedMessage =
         "Registration received. An administrator must approve your account before you can sign in.";
