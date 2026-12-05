@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PMS.Application.Common;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.DTOs.Assistant;
 using PMS.Application.DTOs.Responses;
@@ -13,10 +15,12 @@ namespace PMS.Application.Services.Implementations;
 public sealed class AssistantHistoryService : IAssistantHistoryService
 {
     private readonly IApplicationDbContext _db;
+    private readonly AssistantOptions _options;
 
-    public AssistantHistoryService(IApplicationDbContext db)
+    public AssistantHistoryService(IApplicationDbContext db, IOptions<AssistantOptions> options)
     {
         _db = db;
+        _options = options.Value;
     }
 
     public async Task<AssistantSessionResponse> GetSessionAsync(int userId, CancellationToken cancellationToken = default)
@@ -56,9 +60,9 @@ public sealed class AssistantHistoryService : IAssistantHistoryService
         {
             SessionId = session.Id,
             Role = role,
-            Content = content,
+            Content = AssistantSecretRedactor.Redact(content, _options.Nvidia.ApiKey),
             ResponseType = responseType,
-            DataJson = dataJson,
+            DataJson = dataJson == null ? null : AssistantSecretRedactor.Redact(dataJson, _options.Nvidia.ApiKey),
             CreatedAt = now,
         });
         session.LastActivityAt = now;

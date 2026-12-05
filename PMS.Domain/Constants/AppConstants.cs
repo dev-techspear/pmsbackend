@@ -178,6 +178,7 @@ public static class AppConstants
     public const int AssistantLlmCircuitWindowSeconds = 60;
     public const string AssistantLlmChatCompletionsPath = "chat/completions";
     public const string AssistantLlmAuthScheme = "Bearer";
+    public const string AssistantRedactedPlaceholder = "[REDACTED]";
     public const string AssistantLlmToolChoiceAuto = "auto";
     public const string AssistantLlmToolCallType = "function";
     public const bool AssistantLlmStream = false;
