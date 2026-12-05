@@ -81,7 +81,7 @@ public class IssueService : BaseService<IssueService>, IIssueService
         }, nameof(CreateIssueAsync));
     }
 
-    public async Task<IssuePagedResponseDto> GetIssuesAsync(int skip, int limit, int? projectId, int? statusId, int? assigneeId, int? severityId)
+    public async Task<IssuePagedResponseDto> GetIssuesAsync(int skip, int limit, int? projectId, int? statusId, int? assigneeId, int? severityId, string? search = null, string? publicId = null, int? priorityId = null, int? personId = null)
     {
         return await ExecuteAsync(async () =>
         {
@@ -90,6 +90,18 @@ public class IssueService : BaseService<IssueService>, IIssueService
             if (statusId.HasValue) queryable = queryable.Where(i => i.StatusId == statusId);
             if (assigneeId.HasValue) queryable = queryable.Where(i => i.AssigneeId == assigneeId);
             if (severityId.HasValue) queryable = queryable.Where(i => i.SeverityId == severityId);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.ToLower();
+                queryable = queryable.Where(i => i.BugName.ToLower().Contains(term));
+            }
+            if (!string.IsNullOrWhiteSpace(publicId)) queryable = queryable.Where(i => i.PublicId == publicId);
+            if (priorityId.HasValue) queryable = queryable.Where(i => i.PriorityId == priorityId);
+            if (personId.HasValue)
+            {
+                queryable = queryable.Where(i => i.AssigneeId == personId || i.ReporterId == personId
+                    || i.Assignees.Any(u => u.Id == personId));
+            }
 
             var total = await queryable.CountAsync();
             var items = await queryable.OrderByDescending(i => i.Id).Skip(skip).Take(limit).ToListAsync();
