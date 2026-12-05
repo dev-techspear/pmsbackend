@@ -1,16 +1,36 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PMS.Application.Services.Interfaces;
 
 namespace PMS.API.Controllers;
 
 /// <summary>
-/// The assistant API. This action exists so the assistant-use gate has a real route;
-/// session history and chat replace the body in later tasks.
+/// Assistant session history. Chat and forms are added by later tasks.
 /// </summary>
 [Route("api/v1/assistant")]
 [Authorize]
 public class AssistantController : BaseController
 {
+    private readonly IAssistantHistoryService _history;
+
+    public AssistantController(IAssistantHistoryService history)
+    {
+        _history = history;
+    }
+
     [HttpGet("session")]
-    public IActionResult GetSession() => OkResult(new { });
+    public async Task<IActionResult> GetSession(CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(CurrentUserId, out var userId))
+            return UnauthorizedResult();
+        return OkResult(await _history.GetSessionAsync(userId, cancellationToken));
+    }
+
+    [HttpDelete("session")]
+    public async Task<IActionResult> DeleteSession(CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(CurrentUserId, out var userId))
+            return UnauthorizedResult();
+        return OkResult(await _history.ClearSessionAsync(userId, cancellationToken));
+    }
 }

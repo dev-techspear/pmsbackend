@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<IAssistantTool, MilestonesTool>();
         services.AddScoped<IAssistantTool, TimeLogsTool>();
         services.AddScoped<IAssistantToolRegistry, AssistantToolRegistry>();
+        services.AddScoped<IAssistantHistoryService, AssistantHistoryService>();
         return services;
     }
 }
