@@ -48,6 +48,9 @@ public static class DependencyInjection
         services.AddScoped<IAssistantToolRegistry, AssistantToolRegistry>();
         services.AddScoped<IAssistantCreateFlow, TaskCreateFlow>();
         services.AddScoped<IAssistantCreateFlow, TaskListCreateFlow>();
+        services.AddScoped<IAssistantCreateFlow, ProjectCreateFlow>();
+        services.AddScoped<IAssistantCreateFlow, IssueCreateFlow>();
+        services.AddScoped<IAssistantCreateFlow, MilestoneCreateFlow>();
         services.AddScoped<IAssistantFlowEngine, AssistantFlowEngine>();
         services.AddScoped<IAssistantHistoryService, AssistantHistoryService>();
         services.AddScoped<IAssistantAgent, AssistantAgent>();

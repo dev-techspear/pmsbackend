@@ -42,7 +42,9 @@ public static class AppConstants
     public const string PermTaskCreate = "task-create";
     public const string PermTaskListCreate = "tasklist-create";
     public const string PermIssueView = "issue-view";
+    public const string PermIssueCreate = "issue-create";
     public const string PermMilestoneView = "milestone-view";
+    public const string PermMilestoneCreate = "milestone-create";
     public const string PermTimeView = "time-view";
     public const string PermChatView = "chat-view";
     public const string PermChatPost = "chat-post";
@@ -250,6 +252,16 @@ public static class AppConstants
     public const string AssistantTaskNameRequiredMessage = "Task name is required.";
     public const string AssistantTaskListNameRequiredMessage = "Task list name is required.";
     public const string AssistantTaskListProjectRequiredMessage = "Project is required.";
+    public const string AssistantProjectNameRequiredMessage = "Project name is required.";
+    public const string AssistantAccountNameRequiredMessage = "Account name is required.";
+    public const string AssistantCustomerNameRequiredMessage = "Customer name is required.";
+    public const string AssistantProjectIdSyncRequiredMessage = "Project sync id is required.";
+    public const string AssistantBillingModelRequiredMessage = "Billing model is required.";
+    public const string AssistantProjectTypeRequiredMessage = "Project type is required.";
+    public const string AssistantBugNameRequiredMessage = "Issue name is required.";
+    public const string AssistantIssueProjectRequiredMessage = "Project is required.";
+    public const string AssistantMilestoneNameRequiredMessage = "Milestone name is required.";
+    public const string AssistantMilestoneProjectRequiredMessage = "Project is required.";
     public const string AssistantFieldTaskName = "task_name";
     public const string AssistantFieldName = "name";
     public const string AssistantFieldProjectId = "project_id";
@@ -263,6 +275,14 @@ public static class AppConstants
     public const string AssistantFieldFormType = "form_type";
     public const string AssistantFieldOperationId = "operation_id";
     public const string AssistantFieldFormData = "form_data";
+    public const string AssistantFieldAccountName = "account_name";
+    public const string AssistantFieldProjectName = "project_name";
+    public const string AssistantFieldCustomerName = "customer_name";
+    public const string AssistantFieldProjectIdSync = "project_id_sync";
+    public const string AssistantFieldBillingModel = "billing_model";
+    public const string AssistantFieldProjectType = "project_type";
+    public const string AssistantFieldBugName = "bug_name";
+    public const string AssistantFieldMilestoneName = "milestone_name";
 
     public const string InvalidCredentialsMessage = "Invalid email or password.";
     public const string RegistrationReceivedMessage =

@@ -17,7 +17,7 @@ public sealed class RequestFormTool : IAssistantTool
         Name = AppConstants.AssistantToolRequestForm,
         Description = AppConstants.AssistantToolRequestFormDescription,
         ParametersJsonSchema = """
-            {"type":"object","additionalProperties":false,"required":["form_type"],"properties":{"form_type":{"type":"string","enum":["create_task","create_tasklist"]}}}
+            {"type":"object","additionalProperties":false,"required":["form_type"],"properties":{"form_type":{"type":"string","enum":["create_task","create_project","create_issue","create_tasklist","create_milestone"]}}}
             """,
     };
 

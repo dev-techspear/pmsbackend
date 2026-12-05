@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.DTOs.Assistant;
+using PMS.Application.DTOs.Requests;
 using PMS.Application.Services.Assistant;
 using PMS.Application.Services.Interfaces;
 using PMS.Domain.Constants;
@@ -248,6 +249,202 @@ public class AssistantCreateFlowTests
         Assert.Equal(0, await host.CountTaskListsAsync());
     }
 
+    [Fact]
+    public async Task The_registered_flow_types_are_exactly_the_five_in_the_contract()
+    {
+        await using var host = await Host.StartAsync();
+        using var scope = host.Factory.Services.CreateScope();
+        var engine = scope.ServiceProvider.GetRequiredService<IAssistantFlowEngine>();
+        Assert.Equal(
+            new[]
+            {
+                AppConstants.AssistantFormCreateIssue,
+                AppConstants.AssistantFormCreateMilestone,
+                AppConstants.AssistantFormCreateProject,
+                AppConstants.AssistantFormCreateTask,
+                AppConstants.AssistantFormCreateTaskList,
+            },
+            engine.FormTypes.ToArray());
+    }
+
+    [Fact]
+    public async Task Project_issue_and_milestone_flows_create_one_each_and_match_direct_service_calls()
+    {
+        await using var host = await Host.StartAsync();
+
+        var projectForm = await host.RequestFormAsync(host.Creator, AppConstants.AssistantFormCreateProject);
+        Assert.Equal(HttpStatusCode.OK, projectForm.Status);
+        Assert.Equal(AppConstants.AssistantResponseForm, projectForm.Data.GetProperty("response_type").GetString());
+        Assert.True(projectForm.Data.GetProperty("data").TryGetProperty("prefill", out _));
+        Assert.True(projectForm.Data.GetProperty("data").TryGetProperty("options", out _));
+
+        var projectSubmit = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionSubmitForm,
+            form_data = new
+            {
+                form_type = AppConstants.AssistantFormCreateProject,
+                account_name = "Acme",
+                project_name = "Assistant Project",
+                customer_name = "Cust",
+                project_id_sync = "SYNC-ASST-1",
+                billing_model = "Fixed",
+                project_type = "Dev",
+            },
+        });
+        Assert.Equal(HttpStatusCode.OK, projectSubmit.Status);
+        var projectOp = projectSubmit.Data.GetProperty("data").GetProperty("operation_id").GetString();
+        Assert.Equal(1, await host.CountProjectsAsync());
+
+        var projectConfirm = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionConfirm,
+            operation_id = projectOp,
+        });
+        Assert.Equal(HttpStatusCode.OK, projectConfirm.Status);
+        Assert.Equal(2, await host.CountProjectsAsync());
+        Assert.Equal("Assistant Project", projectConfirm.Data.GetProperty("data").GetProperty("project_name").GetString());
+
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var access = scope.ServiceProvider.GetRequiredService<IAccessScope>();
+            await access.LoadAsync(host.CreatorId);
+            var projects = scope.ServiceProvider.GetRequiredService<IProjectService>();
+            var direct = await projects.CreateProjectAsync(new CreateProjectRequest(
+                "Acme", "Direct Project", "Cust", "SYNC-ASST-2", "Fixed", "Dev"), host.CreatorId.ToString());
+            Assert.Equal("Direct Project", direct.ProjectName);
+            Assert.Equal("Acme", direct.AccountName);
+            Assert.Equal("Cust", direct.CustomerName);
+        }
+
+        var issueSubmit = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionSubmitForm,
+            form_data = new
+            {
+                form_type = AppConstants.AssistantFormCreateIssue,
+                bug_name = "Broken filter",
+                project_id = host.ProjectId,
+            },
+        });
+        var issueOp = issueSubmit.Data.GetProperty("data").GetProperty("operation_id").GetString();
+        Assert.Equal(0, await host.CountIssuesAsync());
+        var issueConfirm = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionConfirm,
+            operation_id = issueOp,
+        });
+        Assert.Equal(HttpStatusCode.OK, issueConfirm.Status);
+        Assert.Equal(1, await host.CountIssuesAsync());
+        Assert.Equal("Broken filter", issueConfirm.Data.GetProperty("data").GetProperty("bug_name").GetString());
+        Assert.Equal(host.ProjectId, issueConfirm.Data.GetProperty("data").GetProperty("project_id").GetInt32());
+
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var access = scope.ServiceProvider.GetRequiredService<IAccessScope>();
+            await access.LoadAsync(host.CreatorId);
+            var issues = scope.ServiceProvider.GetRequiredService<IIssueService>();
+            var direct = await issues.CreateIssueAsync(new CreateIssueRequest("Direct issue", host.ProjectId), host.CreatorId.ToString());
+            Assert.Equal("Direct issue", direct.BugName);
+            Assert.Equal(host.ProjectId, direct.ProjectId);
+        }
+
+        var milestoneSubmit = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionSubmitForm,
+            form_data = new
+            {
+                form_type = AppConstants.AssistantFormCreateMilestone,
+                milestone_name = "M1",
+                project_id = host.ProjectId,
+            },
+        });
+        var milestoneOp = milestoneSubmit.Data.GetProperty("data").GetProperty("operation_id").GetString();
+        Assert.Equal(0, await host.CountMilestonesAsync());
+        var milestoneConfirm = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionConfirm,
+            operation_id = milestoneOp,
+        });
+        Assert.Equal(HttpStatusCode.OK, milestoneConfirm.Status);
+        Assert.Equal(1, await host.CountMilestonesAsync());
+        Assert.Equal("M1", milestoneConfirm.Data.GetProperty("data").GetProperty("milestone_name").GetString());
+
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var access = scope.ServiceProvider.GetRequiredService<IAccessScope>();
+            await access.LoadAsync(host.CreatorId);
+            var milestones = scope.ServiceProvider.GetRequiredService<IMilestoneService>();
+            var direct = await milestones.CreateMilestoneAsync(new CreateMilestoneRequest("Direct M", host.ProjectId), host.CreatorId.ToString());
+            Assert.Equal("Direct M", direct.MilestoneName);
+            Assert.Equal(host.ProjectId, direct.ProjectId);
+        }
+    }
+
+    [Theory]
+    [InlineData(AppConstants.AssistantFormCreateProject)]
+    [InlineData(AppConstants.AssistantFormCreateIssue)]
+    [InlineData(AppConstants.AssistantFormCreateMilestone)]
+    public async Task Project_issue_and_milestone_forms_are_forbidden_without_create_permission(string formType)
+    {
+        await using var host = await Host.StartAsync();
+        var form = await host.RequestFormAsync(host.Viewer, formType);
+        Assert.Equal(HttpStatusCode.Forbidden, form.Status);
+        Assert.Equal(AppConstants.AssistantFormPermissionMessage, form.Error.GetProperty("message").GetString());
+    }
+
+    [Theory]
+    [InlineData(AppConstants.AssistantFormCreateProject, AppConstants.PermProjectCreate)]
+    [InlineData(AppConstants.AssistantFormCreateIssue, AppConstants.PermIssueCreate)]
+    [InlineData(AppConstants.AssistantFormCreateMilestone, AppConstants.PermMilestoneCreate)]
+    public async Task Confirm_is_forbidden_when_the_matching_create_permission_is_removed(string formType, string permission)
+    {
+        await using var host = await Host.StartAsync();
+        object formData = formType switch
+        {
+            AppConstants.AssistantFormCreateProject => new
+            {
+                form_type = formType,
+                account_name = "Acme",
+                project_name = "Lose Perm",
+                customer_name = "Cust",
+                project_id_sync = "SYNC-LOSE",
+                billing_model = "Fixed",
+                project_type = "Dev",
+            },
+            AppConstants.AssistantFormCreateIssue => new
+            {
+                form_type = formType,
+                bug_name = "Lose Perm Issue",
+                project_id = host.ProjectId,
+            },
+            _ => new
+            {
+                form_type = formType,
+                milestone_name = "Lose Perm Milestone",
+                project_id = host.ProjectId,
+            },
+        };
+
+        var submit = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionSubmitForm,
+            form_data = formData,
+        });
+        Assert.Equal(HttpStatusCode.OK, submit.Status);
+        var operationId = submit.Data.GetProperty("data").GetProperty("operation_id").GetString();
+
+        await host.StripPermissionAsync(permission);
+
+        var confirm = await host.PostAsync(host.Creator, new
+        {
+            action = AppConstants.AssistantActionConfirm,
+            operation_id = operationId,
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, confirm.Status);
+        Assert.Equal(AppConstants.AssistantConfirmForbiddenMessage, confirm.Error.GetProperty("message").GetString());
+    }
+
     private sealed class Host : IAsyncDisposable
     {
         public required WebApplicationFactory<Program> Factory { get; init; }
@@ -256,7 +453,9 @@ public class AssistantCreateFlowTests
         public required string Creator { get; init; }
         public required string Viewer { get; init; }
         public required int CreatorRoleId { get; init; }
+        public required int CreatorId { get; init; }
         public required int ProjectId { get; init; }
+        public required string CreatorPermissions { get; init; }
 
         public static async Task<Host> StartAsync()
         {
@@ -284,23 +483,31 @@ public class AssistantCreateFlowTests
             string creator;
             string viewer;
             int creatorRoleId;
+            int creatorId;
             int projectId;
+            string creatorPermissions;
             using (var scope = factory.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 var tokens = scope.ServiceProvider.GetRequiredService<ITokenService>();
                 var active = await db.UserStatuses.FirstAsync(s => s.Name == "Active");
 
+                creatorPermissions =
+                    "{\"" + AppConstants.PermAssistantUse + "\":true,\"" +
+                    AppConstants.PermTaskCreate + "\":true,\"" +
+                    AppConstants.PermTaskListCreate + "\":true,\"" +
+                    AppConstants.PermProjectCreate + "\":true,\"" +
+                    AppConstants.PermIssueCreate + "\":true,\"" +
+                    AppConstants.PermMilestoneCreate + "\":true,\"" +
+                    AppConstants.PermProjectView + "\":true,\"" +
+                    AppConstants.PermTaskView + "\":true,\"" +
+                    AppConstants.PermIssueView + "\":true,\"" +
+                    AppConstants.PermMilestoneView + "\":true}";
                 var canCreate = new Role
                 {
                     Name = "AssistantCreators",
                     Description = "x",
-                    Permissions =
-                        "{\"" + AppConstants.PermAssistantUse + "\":true,\"" +
-                        AppConstants.PermTaskCreate + "\":true,\"" +
-                        AppConstants.PermTaskListCreate + "\":true,\"" +
-                        AppConstants.PermProjectView + "\":true,\"" +
-                        AppConstants.PermTaskView + "\":true}",
+                    Permissions = creatorPermissions,
                 };
                 var canView = new Role
                 {
@@ -309,7 +516,9 @@ public class AssistantCreateFlowTests
                     Permissions =
                         "{\"" + AppConstants.PermAssistantUse + "\":true,\"" +
                         AppConstants.PermProjectView + "\":true,\"" +
-                        AppConstants.PermTaskView + "\":true}",
+                        AppConstants.PermTaskView + "\":true,\"" +
+                        AppConstants.PermIssueView + "\":true,\"" +
+                        AppConstants.PermMilestoneView + "\":true}",
                 };
                 db.Roles.AddRange(canCreate, canView);
                 await db.SaveChangesAsync();
@@ -328,6 +537,7 @@ public class AssistantCreateFlowTests
                 creator = tokens.GenerateAccessToken(creatorUser);
                 viewer = tokens.GenerateAccessToken(viewerUser);
                 creatorRoleId = canCreate.Id;
+                creatorId = creatorUser.Id;
                 projectId = project.Id;
             }
 
@@ -339,7 +549,9 @@ public class AssistantCreateFlowTests
                 Creator = creator,
                 Viewer = viewer,
                 CreatorRoleId = creatorRoleId,
+                CreatorId = creatorId,
                 ProjectId = projectId,
+                CreatorPermissions = creatorPermissions,
             };
         }
 
@@ -358,6 +570,23 @@ public class AssistantCreateFlowTests
             return new ChatBody(response.StatusCode, text, doc.RootElement.GetProperty("data").Clone(), default);
         }
 
+        public Task<ChatBody> RequestFormAsync(string token, string formType)
+        {
+            Llm.Enqueue(new LlmResult
+            {
+                ToolCalls =
+                [
+                    new LlmToolCall
+                    {
+                        Id = "form-" + formType,
+                        Name = AppConstants.AssistantToolRequestForm,
+                        ArgumentsJson = "{\"form_type\":\"" + formType + "\"}",
+                    },
+                ],
+            });
+            return PostAsync(token, new { message = "open " + formType });
+        }
+
         public async Task StripCreatePermissionsAsync()
         {
             using var scope = Factory.Services.CreateScope();
@@ -367,6 +596,15 @@ public class AssistantCreateFlowTests
                 "{\"" + AppConstants.PermAssistantUse + "\":true,\"" +
                 AppConstants.PermProjectView + "\":true,\"" +
                 AppConstants.PermTaskView + "\":true}";
+            await db.SaveChangesAsync();
+        }
+
+        public async Task StripPermissionAsync(string permission)
+        {
+            using var scope = Factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var role = await db.Roles.SingleAsync(r => r.Id == CreatorRoleId);
+            role.Permissions = CreatorPermissions.Replace("\"" + permission + "\":true,", "", StringComparison.Ordinal);
             await db.SaveChangesAsync();
         }
 
@@ -398,6 +636,27 @@ public class AssistantCreateFlowTests
             using var scope = Factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             return await db.AssistantPendingOperations.CountAsync();
+        }
+
+        public async Task<int> CountProjectsAsync()
+        {
+            using var scope = Factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            return await db.Projects.CountAsync();
+        }
+
+        public async Task<int> CountIssuesAsync()
+        {
+            using var scope = Factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            return await db.Issues.CountAsync();
+        }
+
+        public async Task<int> CountMilestonesAsync()
+        {
+            using var scope = Factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            return await db.Milestones.CountAsync();
         }
 
         public async ValueTask DisposeAsync()
