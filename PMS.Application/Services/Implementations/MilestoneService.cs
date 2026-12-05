@@ -56,13 +56,21 @@ public class MilestoneService : BaseService<MilestoneService>, IMilestoneService
         }, nameof(CreateMilestoneAsync));
     }
 
-    public async Task<MilestonePagedResponseDto> GetMilestonesAsync(int skip, int limit, int? projectId, int? statusId)
+    public async Task<MilestonePagedResponseDto> GetMilestonesAsync(int skip, int limit, int? projectId, int? statusId, string? search = null, string? publicId = null, int? priorityId = null, int? personId = null)
     {
         return await ExecuteAsync(async () =>
         {
             var queryable = IncludeGraph(_context.Milestones).AsQueryable();
             if (projectId.HasValue) queryable = queryable.Where(m => m.ProjectId == projectId);
             if (statusId.HasValue) queryable = queryable.Where(m => m.StatusId == statusId);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.ToLower();
+                queryable = queryable.Where(m => m.MilestoneName.ToLower().Contains(term));
+            }
+            if (!string.IsNullOrWhiteSpace(publicId)) queryable = queryable.Where(m => m.PublicId == publicId);
+            if (priorityId.HasValue) queryable = queryable.Where(m => m.PriorityId == priorityId);
+            if (personId.HasValue) queryable = queryable.Where(m => m.OwnerId == personId);
 
             var total = await queryable.CountAsync();
             var items = await queryable.OrderByDescending(m => m.Id).Skip(skip).Take(limit).ToListAsync();
