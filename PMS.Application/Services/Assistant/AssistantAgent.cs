@@ -24,22 +24,29 @@ public sealed class AssistantAgent : IAssistantAgent
     private readonly ILlmClient _llm;
     private readonly IAssistantHistoryService _history;
     private readonly IAssistantToolRegistry _tools;
+    private readonly IAssistantFlowEngine _flows;
     private readonly ILogger<AssistantAgent> _logger;
 
     public AssistantAgent(
         ILlmClient llm,
         IAssistantHistoryService history,
         IAssistantToolRegistry tools,
+        IAssistantFlowEngine flows,
         ILogger<AssistantAgent> logger)
     {
         _llm = llm;
         _history = history;
         _tools = tools;
+        _flows = flows;
         _logger = logger;
     }
 
     public async Task<AssistantChatResponse> ChatAsync(int userId, AssistantChatRequest request, CancellationToken cancellationToken = default)
     {
+        var action = request.Action?.Trim();
+        if (!string.IsNullOrEmpty(action))
+            return await HandleActionAsync(userId, action, request, cancellationToken);
+
         var message = request.Message?.Trim() ?? "";
         if (message.Length == 0)
         {
@@ -55,15 +62,7 @@ public sealed class AssistantAgent : IAssistantAgent
                 [new ApiErrorDetail { Field = AppConstants.AssistantChatFieldMessage, Message = AppConstants.AssistantMessageTooLongMessage }]);
         }
 
-        var dayStart = DateTime.UtcNow.Date;
-        var used = await _history.CountUserMessagesSinceAsync(userId, dayStart, cancellationToken);
-        if (used >= AppConstants.AssistantDailyMessageCap)
-        {
-            throw new AssistantValidationException(
-                AppConstants.AssistantDailyCapMessage,
-                [new ApiErrorDetail { Field = AppConstants.AssistantChatFieldMessage, Message = AppConstants.AssistantDailyCapMessage }]);
-        }
-
+        await EnsureDailyCapAsync(userId, cancellationToken);
         await _history.AppendAsync(userId, AppConstants.AssistantRoleUser, message, null, null, cancellationToken);
 
         try
@@ -74,6 +73,56 @@ public sealed class AssistantAgent : IAssistantAgent
         {
             _logger.LogWarning(ex, "Assistant provider failed for user {UserId}.", userId);
             throw new AssistantProviderException(AppConstants.AssistantProviderErrorMessage, ex);
+        }
+    }
+
+    private async Task<AssistantChatResponse> HandleActionAsync(
+        int userId,
+        string action,
+        AssistantChatRequest request,
+        CancellationToken cancellationToken)
+    {
+        await EnsureDailyCapAsync(userId, cancellationToken);
+        var note = string.IsNullOrWhiteSpace(request.Message) ? action : request.Message.Trim();
+        if (note.Length > AppConstants.AssistantMaxMessageLength)
+        {
+            throw new AssistantValidationException(
+                AppConstants.AssistantMessageTooLongMessage,
+                [new ApiErrorDetail { Field = AppConstants.AssistantChatFieldMessage, Message = AppConstants.AssistantMessageTooLongMessage }]);
+        }
+
+        await _history.AppendAsync(userId, AppConstants.AssistantRoleUser, note, null, null, cancellationToken);
+
+        return action switch
+        {
+            AppConstants.AssistantActionSubmitForm => await _flows.SubmitFormAsync(
+                userId,
+                FormTypeFrom(request.FormData),
+                request.FormData,
+                cancellationToken),
+            AppConstants.AssistantActionConfirm => await _flows.ConfirmAsync(userId, request.OperationId, cancellationToken),
+            AppConstants.AssistantActionCancel => await _flows.CancelAsync(userId, request.OperationId, cancellationToken),
+            _ => throw new AssistantValidationException(
+                AppConstants.AssistantActionUnknownMessage,
+                [new ApiErrorDetail { Field = "action", Message = AppConstants.AssistantActionUnknownMessage }]),
+        };
+    }
+
+    private static string? FormTypeFrom(JsonNode? formData)
+    {
+        if (formData is JsonObject obj && obj.TryGetPropertyValue(AppConstants.AssistantToolArgFormType, out var node) && node is not null)
+            return node.GetValue<string?>();
+        return null;
+    }
+
+    private async Task EnsureDailyCapAsync(int userId, CancellationToken cancellationToken)
+    {
+        var used = await _history.CountUserMessagesSinceAsync(userId, DateTime.UtcNow.Date, cancellationToken);
+        if (used >= AppConstants.AssistantDailyMessageCap)
+        {
+            throw new AssistantValidationException(
+                AppConstants.AssistantDailyCapMessage,
+                [new ApiErrorDetail { Field = AppConstants.AssistantChatFieldMessage, Message = AppConstants.AssistantDailyCapMessage }]);
         }
     }
 
@@ -97,6 +146,12 @@ public sealed class AssistantAgent : IAssistantAgent
 
             if (result.ToolCalls.Count > 0)
             {
+                foreach (var call in result.ToolCalls)
+                {
+                    if (call.Name == AppConstants.AssistantToolRequestForm)
+                        return await RequestFormFromToolAsync(userId, call.ArgumentsJson, cancellationToken);
+                }
+
                 messages.Add(new LlmMessage
                 {
                     Role = AppConstants.AssistantRoleAssistant,
@@ -146,6 +201,36 @@ public sealed class AssistantAgent : IAssistantAgent
             Response = reply,
             Data = dataJson == null ? null : JsonNode.Parse(dataJson),
         };
+    }
+
+    private async Task<AssistantChatResponse> RequestFormFromToolAsync(int userId, string? argumentsJson, CancellationToken cancellationToken)
+    {
+        string? formType = null;
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(argumentsJson))
+            {
+                using var doc = JsonDocument.Parse(argumentsJson);
+                if (doc.RootElement.TryGetProperty(AppConstants.AssistantToolArgFormType, out var type)
+                    && type.ValueKind == JsonValueKind.String)
+                    formType = type.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+            throw new AssistantValidationException(
+                AppConstants.AssistantToolInvalidArgumentsMessage,
+                [new ApiErrorDetail { Field = AppConstants.AssistantFieldFormType, Message = AppConstants.AssistantToolInvalidArgumentsMessage }]);
+        }
+
+        if (string.IsNullOrWhiteSpace(formType))
+        {
+            throw new AssistantValidationException(
+                AppConstants.AssistantFormUnknownMessage,
+                [new ApiErrorDetail { Field = AppConstants.AssistantFieldFormType, Message = AppConstants.AssistantFormUnknownMessage }]);
+        }
+
+        return await _flows.RequestFormAsync(userId, formType, cancellationToken);
     }
 
     private static string SerializeTool(AssistantToolResult result)

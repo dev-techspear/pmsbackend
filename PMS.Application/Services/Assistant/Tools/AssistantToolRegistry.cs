@@ -16,6 +16,7 @@ public sealed class AssistantToolRegistry : IAssistantToolRegistry
         AppConstants.AssistantToolIssues,
         AppConstants.AssistantToolMilestones,
         AppConstants.AssistantToolTimeLogs,
+        AppConstants.AssistantToolRequestForm,
     ];
 
     private readonly IReadOnlyDictionary<string, IAssistantTool> _tools;

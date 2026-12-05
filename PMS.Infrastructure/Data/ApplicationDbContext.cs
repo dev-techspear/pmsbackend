@@ -570,6 +570,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
         modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.FormType).HasMaxLength(PMS.Domain.Constants.AppConstants.AssistantFormTypeMaxLength);
         modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.PayloadJson).HasColumnType("nvarchar(max)");
+        modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.ResultJson).HasColumnType("nvarchar(max)");
         modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.ExpiresAt).HasColumnType("datetime2");
         modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.ConsumedAt).HasColumnType("datetime2");
         modelBuilder.Entity<AssistantPendingOperation>().Property(o => o.CreatedAt).HasColumnType("datetime2");

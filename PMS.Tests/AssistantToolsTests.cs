@@ -24,7 +24,7 @@ public class AssistantToolsTests
     private const string HiddenDescription = "secret-description-should-not-leak";
 
     [Fact]
-    public async Task The_registry_is_exactly_the_eight_read_tools()
+    public async Task The_registry_is_exactly_the_nine_tools()
     {
         using var world = await World.BuildAsync();
         var registry = await world.ToolsFor(world.Admin);
@@ -40,6 +40,7 @@ public class AssistantToolsTests
                 AppConstants.AssistantToolIssues,
                 AppConstants.AssistantToolMilestones,
                 AppConstants.AssistantToolTimeLogs,
+                AppConstants.AssistantToolRequestForm,
             },
             registry.Definitions.Select(d => d.Name).ToArray());
     }
@@ -59,7 +60,7 @@ public class AssistantToolsTests
         var registry = scope.ServiceProvider.GetRequiredService<IAssistantToolRegistry>();
 
         Assert.Equal(AppConstants.AssistantToolResultCap, 25);
-        Assert.Equal(8, registry.Definitions.Count);
+        Assert.Equal(9, registry.Definitions.Count);
         Assert.Equal(AppConstants.AssistantToolProjects, registry.Definitions.Single(d => d.Name == AppConstants.AssistantToolProjects).Name);
     }
 
@@ -360,6 +361,7 @@ public class AssistantToolsTests
                 new IssuesTool(scope, users, new IssueService(NullLogger<IssueService>.Instance, Db, scope)),
                 new MilestonesTool(scope, users, new MilestoneService(NullLogger<MilestoneService>.Instance, Db, scope)),
                 new TimeLogsTool(scope, users, new TimeLogService(NullLogger<TimeLogService>.Instance, Db, scope)),
+                new RequestFormTool(),
             ];
             return new AssistantToolRegistry(tools);
         }

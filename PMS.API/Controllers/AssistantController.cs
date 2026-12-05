@@ -10,7 +10,7 @@ using PMS.Domain.Constants;
 namespace PMS.API.Controllers;
 
 /// <summary>
-/// Assistant chat and session history. Forms and confirmations arrive in later tasks.
+/// Assistant chat, session history, and guided create forms (submit / confirm / cancel).
 /// </summary>
 [Route("api/v1/assistant")]
 [Authorize]
@@ -55,6 +55,14 @@ public class AssistantController : BaseController
         catch (AssistantValidationException ex)
         {
             return ErrorResult(StatusCodes.Status400BadRequest, AppConstants.ErrorCodeValidationError, ex.Message, ex.Details);
+        }
+        catch (AssistantForbiddenException ex)
+        {
+            return ErrorResult(StatusCodes.Status403Forbidden, AppConstants.ErrorCodeForbidden, ex.Message);
+        }
+        catch (AssistantNotFoundException ex)
+        {
+            return ErrorResult(StatusCodes.Status404NotFound, AppConstants.ErrorCodeResourceNotFound, ex.Message);
         }
         catch (AssistantProviderException ex)
         {

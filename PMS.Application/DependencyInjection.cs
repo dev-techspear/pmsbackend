@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using PMS.Application.Services.Interfaces;
 using PMS.Application.Services.Implementations;
 using PMS.Application.Services.Assistant;
+using PMS.Application.Services.Assistant.Flows;
 using PMS.Application.Services.Assistant.Tools;
 
 namespace PMS.Application;
@@ -43,7 +44,11 @@ public static class DependencyInjection
         services.AddScoped<IAssistantTool, IssuesTool>();
         services.AddScoped<IAssistantTool, MilestonesTool>();
         services.AddScoped<IAssistantTool, TimeLogsTool>();
+        services.AddScoped<IAssistantTool, RequestFormTool>();
         services.AddScoped<IAssistantToolRegistry, AssistantToolRegistry>();
+        services.AddScoped<IAssistantCreateFlow, TaskCreateFlow>();
+        services.AddScoped<IAssistantCreateFlow, TaskListCreateFlow>();
+        services.AddScoped<IAssistantFlowEngine, AssistantFlowEngine>();
         services.AddScoped<IAssistantHistoryService, AssistantHistoryService>();
         services.AddScoped<IAssistantAgent, AssistantAgent>();
         return services;
