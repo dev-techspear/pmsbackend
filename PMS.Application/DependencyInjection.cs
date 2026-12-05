@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PMS.Application.Services.Interfaces;
 using PMS.Application.Services.Implementations;
+using PMS.Application.Services.Assistant;
+using PMS.Application.Services.Assistant.Tools;
 
 namespace PMS.Application;
 
@@ -33,6 +35,17 @@ public static class DependencyInjection
         services.AddScoped<IProjectGroupService, ProjectGroupService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();
         services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<IAssistantTool, MyDetailsTool>();
+        services.AddScoped<IAssistantTool, MyPermissionsTool>();
+        services.AddScoped<IAssistantTool, ProjectsTool>();
+        services.AddScoped<IAssistantTool, TasksTool>();
+        services.AddScoped<IAssistantTool, TaskListsTool>();
+        services.AddScoped<IAssistantTool, IssuesTool>();
+        services.AddScoped<IAssistantTool, MilestonesTool>();
+        services.AddScoped<IAssistantTool, TimeLogsTool>();
+        services.AddScoped<IAssistantToolRegistry, AssistantToolRegistry>();
+        services.AddScoped<IAssistantHistoryService, AssistantHistoryService>();
+        services.AddScoped<IAssistantAgent, AssistantAgent>();
         return services;
     }
 }
