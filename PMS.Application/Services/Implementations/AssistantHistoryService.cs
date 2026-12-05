@@ -73,6 +73,17 @@ public sealed class AssistantHistoryService : IAssistantHistoryService
         return messages.Select(m => new LlmMessage { Role = m.Role, Content = m.Content }).ToList();
     }
 
+    public async Task<int> CountUserMessagesSinceAsync(int userId, DateTime utcFrom, CancellationToken cancellationToken = default)
+    {
+        var sessionIds = await SessionsFor(userId).Select(s => s.Id).ToListAsync(cancellationToken);
+        if (sessionIds.Count == 0) return 0;
+        return await _db.AssistantMessages.CountAsync(
+            m => sessionIds.Contains(m.SessionId)
+                 && m.Role == AppConstants.AssistantRoleUser
+                 && m.CreatedAt >= utcFrom,
+            cancellationToken);
+    }
+
     private async Task<AssistantSession> ActiveSessionAsync(int userId, CancellationToken cancellationToken)
     {
         var existing = await FindActiveAsync(userId, cancellationToken);

@@ -9,4 +9,5 @@ public interface IAssistantHistoryService
     Task<AssistantSessionResponse> ClearSessionAsync(int userId, CancellationToken cancellationToken = default);
     Task AppendAsync(int userId, string role, string content, string? responseType, string? dataJson, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<LlmMessage>> LoadRecentTurnsAsync(int userId, CancellationToken cancellationToken = default);
+    Task<int> CountUserMessagesSinceAsync(int userId, DateTime utcFrom, CancellationToken cancellationToken = default);
 }
