@@ -34,7 +34,7 @@ Spec: `02_Projects/PMS_Assistant_PLAN.md`. Native .NET, NVIDIA model, history in
 | BD012 | Agent loop and POST /assistant/chat | pmsbackend | BD008, BD009, BD010, BD011 | P2 | Pending |
 | BD017 | Pending-operation engine, task and task-list creation | pmsbackend | BD012, DB001 | P2 | Review |
 | BD018 | Project, issue and milestone creation flows | pmsbackend | BD017 | P2 | Review |
-| BD019 | Assistant hardening: injection, redaction and abuse tests | pmsbackend | BD018 | P2 | Pending |
+| BD019 | Assistant hardening: injection, redaction and abuse tests | pmsbackend | BD018 | P2 | Review |
 | FD003 | Assistant panel shell (launcher, window, input) on mock data | pmsfrontend | none | P2 | PASS |
 | FD004 | Message renderer, data cards and inline confirmation | pmsfrontend | FD003 | P2 | PASS |
 | FD005 | Chat create forms: task and task list | pmsfrontend | FD004 | P2 | Pending |
@@ -45,3 +45,27 @@ Spec: `02_Projects/PMS_Assistant_PLAN.md`. Native .NET, NVIDIA model, history in
 | FI007 | Test runner and required-field tests for the assistant | pmsfrontend | FD006 | P3 | Pending |
 
 Critical path: SC002, BD009 and BD011 and BD008, BD010 (also needs DB001), BD012, BD017, BD018, BD019. UI critical path: FD003, FD004, FD005, FD006, then FI003, FI005 once the API tasks are PASS. There are no backwards dependencies.
+
+## PMS MCP server, P1, added 6 Dec 2026
+
+Spec: `02_Projects/PMS_MCP_PLAN.md`. An MCP endpoint in the PMS API with personal-access-token sign-in, read and write tools, and no delete anywhere. P2, P3 and the Autonomix tasks are in their own files and are not listed here yet.
+
+| ID | Task | Repo | Dependencies | Priority | Status |
+|---|---|---|---|---|---|
+| SC003 | Decide the MCP hosting and shape | pmsbackend | none | P1 | Pending |
+| BD037 | mcp-use permission and token-management gate | pmsbackend | SC003 | P1 | Pending |
+| DB002 | Tables for access tokens, MCP audit and usage | pmsbackend | SC003 | P1 | Pending |
+| BD020 | Issue, list and revoke personal access tokens | pmsbackend | DB002, BD037 | P1 | Pending |
+| BD021 | Token authentication handler | pmsbackend | BD020 | P1 | Pending |
+| SC004 | MCP server project and host wiring | pmsbackend | SC003 | P1 | Pending |
+| BD022 | Read tools | pmsbackend | SC004, BD021 | P1 | Pending |
+| SC006 | Write safety (cap, dry_run, idempotency, annotations) | pmsbackend | SC004 | P1 | Pending |
+| BD023 | Task write tools | pmsbackend | BD022, SC006 | P1 | Pending |
+| BD024 | Milestone and task list tools | pmsbackend | BD023 | P1 | Pending |
+| SC005 | The no-delete guard | pmsbackend | SC004 | P1 | Pending |
+| BD027 | Audit and usage log | pmsbackend | DB002, SC004 | P1 | Pending |
+| SC007 | Data safety and prompt-injection tests | pmsbackend | SC004 | P1 | Pending |
+| SC008 | MCP test suite | pmsbackend | BD023 | P1 | Pending |
+| FD011 | mcp-use row in the roles permission matrix | pmsfrontend | BD037 | P1 | Pending |
+
+Critical path: SC003, DB002 (with BD037), BD020, BD021, SC004, BD022, SC006, BD023, then BD024, SC005, BD027, SC007, SC008. FD011 and FD007 (tokens page, P2) wait for BD037 and BD020. There are no backwards dependencies.
