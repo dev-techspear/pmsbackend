@@ -6,7 +6,7 @@ namespace PMS.Application.Services.Interfaces;
 public interface ITimeLogService
 {
     System.Threading.Tasks.Task<TimeLogResponse> CreateTimeLogAsync(CreateTimeLogRequest request, string actorId);
-    System.Threading.Tasks.Task<TimeLogPagedResponseDto> GetTimeLogsAsync(int skip, int limit, int? projectId, int? taskId, int? userId, int? issueId);
+    System.Threading.Tasks.Task<TimeLogPagedResponseDto> GetTimeLogsAsync(int skip, int limit, int? projectId, int? taskId, int? userId, int? issueId, string? search = null, string? publicId = null);
     System.Threading.Tasks.Task<TimeLogResponse?> GetTimeLogByIdAsync(int timeLogId);
     System.Threading.Tasks.Task<TimeLogResponse?> UpdateTimeLogAsync(int timeLogId, TimeLogUpdateRequest request, string actorId);
     System.Threading.Tasks.Task<bool> DeleteTimeLogAsync(int timeLogId, string actorId);
