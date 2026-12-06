@@ -28,13 +28,13 @@ Spec: `02_Projects/PMS_Assistant_PLAN.md`. Native .NET, NVIDIA model, history in
 | DB001 | Assistant session, message and pending-operation tables | pmsbackend | none | P2 | Pending |
 | SC002 | Assistant constants, options and the LLM client interface | pmsbackend | none | P2 | Pending |
 | BD008 | assistant-use permission and API gate | pmsbackend | SC002 | P2 | Pending |
-| BD009 | NVIDIA client behind ILlmClient | pmsbackend | SC002 | P2 | Pending |
-| BD010 | Assistant history service and session endpoints | pmsbackend | DB001, BD008 | P2 | Pending |
-| BD011 | Assistant read tools | pmsbackend | SC002 | P2 | Pending |
-| BD012 | Agent loop and POST /assistant/chat | pmsbackend | BD008, BD009, BD010, BD011 | P2 | Pending |
-| BD017 | Pending-operation engine, task and task-list creation | pmsbackend | BD012, DB001 | P2 | Review |
-| BD018 | Project, issue and milestone creation flows | pmsbackend | BD017 | P2 | Review |
-| BD019 | Assistant hardening: injection, redaction and abuse tests | pmsbackend | BD018 | P2 | Review |
+| BD009 | NVIDIA client behind ILlmClient | pmsbackend | SC002 | P2 | PASS |
+| BD010 | Assistant history service and session endpoints | pmsbackend | DB001, BD008 | P2 | PASS |
+| BD011 | Assistant read tools | pmsbackend | SC002 | P2 | PASS |
+| BD012 | Agent loop and POST /assistant/chat | pmsbackend | BD008, BD009, BD010, BD011 | P2 | PASS |
+| BD017 | Pending-operation engine, task and task-list creation | pmsbackend | BD012, DB001 | P2 | PASS |
+| BD018 | Project, issue and milestone creation flows | pmsbackend | BD017 | P2 | PASS |
+| BD019 | Assistant hardening: injection, redaction and abuse tests | pmsbackend | BD018 | P2 | PASS |
 | FD003 | Assistant panel shell (launcher, window, input) on mock data | pmsfrontend | none | P2 | PASS |
 | FD004 | Message renderer, data cards and inline confirmation | pmsfrontend | FD003 | P2 | PASS |
 | FD005 | Chat create forms: task and task list | pmsfrontend | FD004 | P2 | Pending |
