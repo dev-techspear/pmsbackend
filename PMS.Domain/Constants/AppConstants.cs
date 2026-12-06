@@ -258,6 +258,10 @@ public static class AppConstants
     public const string AssistantCustomerNameRequiredMessage = "Customer name is required.";
     public const string AssistantProjectIdSyncRequiredMessage = "Project sync id is required.";
     public const string AssistantBillingModelRequiredMessage = "Billing model is required.";
+    public const string ProjectTypeInternal = "Internal";
+    public const string ProjectTypeExternal = "External";
+    public const int TimelineMaxProjects = 200;
+
     public const string AssistantProjectTypeRequiredMessage = "Project type is required.";
     public const string AssistantBugNameRequiredMessage = "Issue name is required.";
     public const string AssistantIssueProjectRequiredMessage = "Project is required.";

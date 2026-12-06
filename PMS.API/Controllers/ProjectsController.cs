@@ -70,6 +70,13 @@ public class ProjectsController : BaseController
         return OkResult(result);
     }
 
+    [HttpGet("timeline")]
+    public async Task<IActionResult> ReadTimeline([FromQuery(Name = "project_type")] string? projectType = null)
+    {
+        var result = await _projectService.GetTimelineAsync(projectType);
+        return OkResult(result);
+    }
+
     [HttpGet("{projectId:int}")]
     public async Task<IActionResult> ReadProject(int projectId)
     {

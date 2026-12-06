@@ -172,6 +172,49 @@ public class ProjectService : BaseService<ProjectService>, IProjectService
         }, nameof(GetProjectsAsync));
     }
 
+    public async Task<IEnumerable<ProjectTimelineItemDto>> GetTimelineAsync(string? projectType)
+    {
+        return await ExecuteAsync(async () =>
+        {
+            var projects = _context.Projects.ScopeProjects(_scope)
+                .Where(p => !p.IsArchived && !p.IsTemplate && !p.IsGroup);
+            if (!string.IsNullOrWhiteSpace(projectType))
+            {
+                projects = projects.Where(p => p.ProjectType == projectType);
+            }
+
+            var list = await projects
+                .OrderBy(p => p.ProjectName)
+                .Take(AppConstants.TimelineMaxProjects)
+                .Select(p => new { p.Id, p.PublicId, p.ProjectName, p.ProjectType, p.ExpectedStartDate, p.ExpectedEndDate })
+                .ToListAsync();
+            var ids = list.Select(p => p.Id).ToList();
+
+            var taskRanges = await _context.Tasks
+                .Where(t => t.ProjectId.HasValue && ids.Contains(t.ProjectId.Value))
+                .GroupBy(t => t.ProjectId!.Value)
+                .Select(g => new
+                {
+                    ProjectId = g.Key,
+                    Start = g.Min(t => t.StartDate),
+                    End = g.Max(t => t.DueDate),
+                    Count = g.Count(),
+                    Done = g.Count(t => t.CompletionPercentage >= 100 || t.CompletionDate != null),
+                    Hours = g.Sum(t => t.EstimatedHours ?? 0m)
+                })
+                .ToDictionaryAsync(x => x.ProjectId);
+
+            return list.Select(p =>
+            {
+                taskRanges.TryGetValue(p.Id, out var r);
+                return new ProjectTimelineItemDto(
+                    p.Id, p.PublicId, p.ProjectName, p.ProjectType,
+                    r?.Start ?? p.ExpectedStartDate, r?.End ?? p.ExpectedEndDate,
+                    r?.Count ?? 0, r?.Done ?? 0, r?.Hours ?? 0m);
+            }).ToList();
+        }, nameof(GetTimelineAsync));
+    }
+
     public async Task<IEnumerable<ProjectResponse>> SearchProjectsAsync(string query, int limit)
     {
         return await ExecuteAsync(async () =>
