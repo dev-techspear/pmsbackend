@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -192,6 +193,29 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(AppConstants.ChatRateLimitWindowMinutes),
                 QueueLimit = 0,
             }));
+    options.AddPolicy(AppConstants.AssistantRateLimitPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = AppConstants.AssistantRateLimitPermits,
+                Window = TimeSpan.FromMinutes(AppConstants.AssistantRateLimitWindowMinutes),
+                QueueLimit = 0,
+            }));
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName
+            == AppConstants.AssistantRateLimitPolicy)
+        {
+            await context.HttpContext.Response.WriteAsJsonAsync(
+                PMS.Application.Common.ApiErrorEnvelope.Of(
+                    AppConstants.ErrorCodeRateLimited,
+                    AppConstants.AssistantRateLimitedMessage),
+                token);
+        }
+    };
 });
 
 // Same snake_case JSON as the REST API, so a pushed message has the same shape as a fetched one.

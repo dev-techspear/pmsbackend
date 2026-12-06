@@ -85,7 +85,7 @@ public class TimeLogService : BaseService<TimeLogService>, ITimeLogService
         }, nameof(CreateTimeLogAsync));
     }
 
-    public async Task<TimeLogPagedResponseDto> GetTimeLogsAsync(int skip, int limit, int? projectId, int? taskId, int? userId, int? issueId)
+    public async Task<TimeLogPagedResponseDto> GetTimeLogsAsync(int skip, int limit, int? projectId, int? taskId, int? userId, int? issueId, string? search = null, string? publicId = null)
     {
         return await ExecuteAsync(async () =>
         {
@@ -94,6 +94,12 @@ public class TimeLogService : BaseService<TimeLogService>, ITimeLogService
             if (taskId.HasValue) queryable = queryable.Where(tl => tl.TaskId == taskId);
             if (userId.HasValue) queryable = queryable.Where(tl => tl.UserId == userId);
             if (issueId.HasValue) queryable = queryable.Where(tl => tl.IssueId == issueId);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.ToLower();
+                queryable = queryable.Where(tl => tl.LogTitle != null && tl.LogTitle.ToLower().Contains(term));
+            }
+            if (!string.IsNullOrWhiteSpace(publicId)) queryable = queryable.Where(tl => tl.PublicId == publicId);
 
             var total = await queryable.CountAsync();
             var items = await queryable.OrderByDescending(tl => tl.Date).Skip(skip).Take(limit).ToListAsync();
