@@ -64,6 +64,13 @@ builder.Services.AddAuthentication(options =>
         options.ForwardDefaultSelector = context =>
         {
             var header = context.Request.Headers.Authorization.ToString();
+            if (header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                && header.Length > "Bearer ".Length
+                && header["Bearer ".Length..].TrimStart().StartsWith(AppConstants.McpTokenPrefix, StringComparison.Ordinal))
+            {
+                return PMS.API.Security.McpPatAuthenticationHandler.SchemeName;
+            }
+
             if (string.Equals(hubMode, "Hub", StringComparison.OrdinalIgnoreCase)
                 && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             {
@@ -80,6 +87,8 @@ builder.Services.AddAuthentication(options =>
             return JwtBearerDefaults.AuthenticationScheme;
         };
     })
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, PMS.API.Security.McpPatAuthenticationHandler>(
+        PMS.API.Security.McpPatAuthenticationHandler.SchemeName, _ => { })
     .AddJwtBearer("SpearId", options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -229,6 +238,7 @@ builder.Services.AddSignalR()
 builder.Services.AddControllers(options =>
     {
         options.Filters.Add<PMS.API.Security.AccessScopeFilter>();
+        options.Filters.Add<PMS.API.Security.McpPatScopeFilter>();
         options.Filters.Add<PMS.API.Security.AccessDeniedExceptionFilter>();
     })
     .AddJsonOptions(options =>

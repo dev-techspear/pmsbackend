@@ -313,4 +313,6 @@ public static class AppConstants
     public const string McpTokenScopesInvalidMessage = "Scopes may only be read and write.";
     public const string McpTokenLimitMessage = "The personal access token limit for this user has been reached.";
     public const string McpTokenNotFoundMessage = "That personal access token was not found.";
+    public const string McpTokenReadOnlyMessage = "This personal access token does not allow writes.";
+    public const string McpPatScheme = "McpPat";
 }
