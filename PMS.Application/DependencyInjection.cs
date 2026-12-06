@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.TryAddSingleton<PMS.Application.Common.Interfaces.IChatAccessSync, PMS.Application.Common.Interfaces.NullChatAccessSync>();
         services.AddScoped<IChatService, ChatService>();
         services.AddScoped<IMasterService, MasterService>();
+        services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ITeamService, TeamService>();

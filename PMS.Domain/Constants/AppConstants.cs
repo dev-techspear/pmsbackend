@@ -94,6 +94,14 @@ public static class AppConstants
     public const int MaxTaskDepth = 2;
     public const string TaskStatusCompleted = "completed";
 
+    // Home dashboard summary (GET /api/v1/reports/summary). Values are the seeded lookup values.
+    public const string DashboardTaskStatusCompleted = "Completed";
+    public const string DashboardTaskStatusCancelled = "Cancelled";
+    public static readonly string[] DashboardInactiveProjectStatuses = ["Completed", "Closed", "Cancelled", "On Hold"];
+    public static readonly string[] DashboardClosedIssueStatuses = ["Resolved", "Closed", "Cancelled", "Not a defect"];
+    public const int DashboardProjectProgressLimit = 8;
+    public const string DashboardNoStatusLabel = "No status";
+
     // Project links & notes
     public static readonly string[] LinkTypes = ["Repo", "Live", "Staging", "Design", "Docs", "Other"];
     public static readonly string[] LinkAllowedSchemes = ["http", "https"];

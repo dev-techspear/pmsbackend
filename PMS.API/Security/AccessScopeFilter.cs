@@ -193,6 +193,9 @@ public static class ExternalPermissionMap
             return AppConstants.PermUserEdit;
         }
 
+        // Home dashboard summary: read-only and counted inside the caller's own access scope, so open to any signed-in user.
+        if (controller.Equals("Reports", StringComparison.OrdinalIgnoreCase)) return isRead ? Allowed : null;
+
         // Audit log: read-only, needs audit-view.
         if (controller.Equals("Audit", StringComparison.OrdinalIgnoreCase))
             return isRead ? AppConstants.PermAuditView : null;
