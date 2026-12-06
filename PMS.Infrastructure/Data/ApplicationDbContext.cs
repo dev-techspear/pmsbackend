@@ -37,6 +37,10 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<AssistantSession> AssistantSessions => Set<AssistantSession>();
     public DbSet<AssistantMessage> AssistantMessages => Set<AssistantMessage>();
     public DbSet<AssistantPendingOperation> AssistantPendingOperations => Set<AssistantPendingOperation>();
+    public DbSet<PersonalAccessToken> PersonalAccessTokens => Set<PersonalAccessToken>();
+    public DbSet<McpAuditLog> McpAuditLogs => Set<McpAuditLog>();
+    public DbSet<McpUsageDaily> McpUsageDaily => Set<McpUsageDaily>();
+    public DbSet<McpIdempotencyKey> McpIdempotencyKeys => Set<McpIdempotencyKey>();
     public DbSet<ProjectLink> ProjectLinks => Set<ProjectLink>();
     public DbSet<ProjectLinkRoleAccess> ProjectLinkRoleAccesses => Set<ProjectLinkRoleAccess>();
     public DbSet<ProjectLinkUserAccess> ProjectLinkUserAccesses => Set<ProjectLinkUserAccess>();
@@ -580,6 +584,56 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             .HasForeignKey(o => o.SessionId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AssistantPendingOperation>().HasOne(o => o.User).WithMany()
             .HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.NoAction);
+
+        // MCP personal access tokens: hash + prefix only. Audit and usage hang off the token.
+        // Audit.UserId is NoAction to avoid a second cascade path through Users.
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.TokenHash)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpTokenHashLength);
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.Prefix)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpTokenVisiblePrefixLength);
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.Name)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpTokenNameMaxLength);
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.Scopes)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpTokenScopesMaxLength);
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.CreatedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.ExpiresAt).HasColumnType("datetime2");
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.LastUsedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<PersonalAccessToken>().Property(t => t.RevokedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<PersonalAccessToken>().HasIndex(t => t.TokenHash).IsUnique();
+        modelBuilder.Entity<PersonalAccessToken>().HasIndex(t => t.UserId);
+        modelBuilder.Entity<PersonalAccessToken>().HasIndex(t => new { t.UserId, t.RevokedAt });
+        modelBuilder.Entity<PersonalAccessToken>().HasOne(t => t.User).WithMany()
+            .HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<McpAuditLog>().Property(a => a.ToolName)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpAuditToolMaxLength);
+        modelBuilder.Entity<McpAuditLog>().Property(a => a.Outcome)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpAuditOutcomeMaxLength);
+        modelBuilder.Entity<McpAuditLog>().Property(a => a.ArgumentsRedacted).HasColumnType("nvarchar(max)");
+        modelBuilder.Entity<McpAuditLog>().Property(a => a.CreatedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<McpAuditLog>().HasIndex(a => a.TokenId);
+        modelBuilder.Entity<McpAuditLog>().HasIndex(a => new { a.TokenId, a.CreatedAt });
+        modelBuilder.Entity<McpAuditLog>().HasIndex(a => a.UserId);
+        modelBuilder.Entity<McpAuditLog>().HasOne(a => a.Token).WithMany(t => t.AuditLogs)
+            .HasForeignKey(a => a.TokenId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<McpAuditLog>().HasOne(a => a.User).WithMany()
+            .HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.NoAction);
+
+        modelBuilder.Entity<McpUsageDaily>().Property(u => u.UsageDate).HasColumnType("date");
+        modelBuilder.Entity<McpUsageDaily>().HasIndex(u => u.TokenId);
+        modelBuilder.Entity<McpUsageDaily>().HasIndex(u => new { u.TokenId, u.UsageDate }).IsUnique();
+        modelBuilder.Entity<McpUsageDaily>().HasOne(u => u.Token).WithMany(t => t.UsageDaily)
+            .HasForeignKey(u => u.TokenId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<McpIdempotencyKey>().Property(k => k.Key)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpIdempotencyKeyMaxLength);
+        modelBuilder.Entity<McpIdempotencyKey>().Property(k => k.ResultPayload)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpIdempotencyResultMaxLength);
+        modelBuilder.Entity<McpIdempotencyKey>().Property(k => k.CreatedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<McpIdempotencyKey>().HasIndex(k => k.TokenId);
+        modelBuilder.Entity<McpIdempotencyKey>().HasIndex(k => new { k.TokenId, k.Key }).IsUnique();
+        modelBuilder.Entity<McpIdempotencyKey>().HasOne(k => k.Token).WithMany(t => t.IdempotencyKeys)
+            .HasForeignKey(k => k.TokenId).OnDelete(DeleteBehavior.Cascade);
 
         // Project links & notes (same sharing model as documents)
         modelBuilder.Entity<ProjectLink>().HasQueryFilter(x => !x.IsDeleted);

@@ -10,6 +10,7 @@
     { "key": "chat", "name": "Chat", "supportsLevels": true, "actions": ["view", "post"] },
     { "key": "user", "name": "Users", "supportsLevels": true, "actions": ["view", "create", "edit", "delete"] },
     { "key": "automation", "name": "Automation", "supportsLevels": false, "actions": ["manage"] },
-    { "key": "assistant", "name": "Assistant", "supportsLevels": false, "actions": ["use"] }
+    { "key": "assistant", "name": "Assistant", "supportsLevels": false, "actions": ["use"] },
+    { "key": "mcp", "name": "MCP", "supportsLevels": false, "actions": ["use"] }
   ]
 }

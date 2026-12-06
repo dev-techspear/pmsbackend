@@ -231,6 +231,9 @@ public class AccessScopeTests
     [InlineData("Assistant", "GET", "/api/v1/assistant/session", "assistant-use")]
     [InlineData("Assistant", "POST", "/api/v1/assistant/chat", "assistant-use")]
     [InlineData("Assistant", "DELETE", "/api/v1/assistant/session", "assistant-use")]
+    [InlineData("McpTokens", "GET", "/api/v1/mcp/tokens", "mcp-use")]
+    [InlineData("McpTokens", "POST", "/api/v1/mcp/tokens", "mcp-use")]
+    [InlineData("McpTokens", "DELETE", "/api/v1/mcp/tokens/1", "mcp-use")]
     [InlineData("Projects", "GET", "/api/v1/projects", "proj-view")]
     [InlineData("Projects", "POST", "/api/v1/projects", "proj-create")]
     [InlineData("Projects", "PUT", "/api/v1/projects/3", "proj-edit")]
@@ -282,7 +285,7 @@ public class AccessScopeTests
         var reachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Auth", "Masters", "Users", "Projects", "ProjectGroups", "ProjectTemplates", "Documents",
-            "Tasks", "TaskLists", "Issues", "Milestones", "TimeLogs", "Timesheets", "Teams", "Chat", "Credentials", "ProjectLinks", "ProjectNotes", "Audit", "Assistant",
+            "Tasks", "TaskLists", "Issues", "Milestones", "TimeLogs", "Timesheets", "Teams", "Chat", "Credentials", "ProjectLinks", "ProjectNotes", "Audit", "Assistant", "McpTokens",
         };
         // Graph = searches the whole company directory (names/emails of every employee).
         var closed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Graph" };

@@ -1,0 +1,168 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using PMS.Application.Services.Interfaces;
+using PMS.Domain.Constants;
+using PMS.Domain.Entities;
+using PMS.Infrastructure.Data;
+using Task = System.Threading.Tasks.Task;
+
+namespace PMS.Tests;
+
+public class McpTaskWriteToolsTests
+{
+    [Fact]
+    public async Task Unknown_fields_are_refused_and_create_uses_services()
+    {
+        await using var host = await Host.CreateAsync();
+
+        using var refuseReq = Rpc(host.Pat,
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + AppConstants.McpToolUpdateTask
+            + "\",\"arguments\":{\"task_id\":1,\"fields_json\":\"{\\\"archived\\\":true}\"}}}");
+        var refuseBody = ExtractJson(await (await host.Client.SendAsync(refuseReq)).Content.ReadAsStringAsync());
+        Assert.Contains(AppConstants.McpUnknownFieldMessage, refuseBody, StringComparison.Ordinal);
+
+        using var createReq = Rpc(host.Pat,
+            "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"" + AppConstants.McpToolCreateTask
+            + "\",\"arguments\":{\"task_name\":\"From MCP\",\"project_id\":" + host.ProjectId + ",\"task_list_id\":" + host.TaskListId + "}}}");
+        var createBody = ExtractJson(await (await host.Client.SendAsync(createReq)).Content.ReadAsStringAsync());
+        Assert.Contains("From MCP", createBody, StringComparison.Ordinal);
+
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.True(await db.Tasks.AnyAsync(t => t.TaskName == "From MCP"));
+        }
+    }
+
+    [Fact]
+    public async Task Viewer_cannot_create_tasks_via_mcp()
+    {
+        await using var host = await Host.CreateAsync();
+        using var req = Rpc(host.ViewerPat,
+            "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"" + AppConstants.McpToolCreateTask
+            + "\",\"arguments\":{\"task_name\":\"Nope\",\"project_id\":" + host.ProjectId + "}}}");
+        var body = ExtractJson(await (await host.Client.SendAsync(req)).Content.ReadAsStringAsync());
+        Assert.DoesNotContain("\"task_name\":\"Nope\"", body, StringComparison.OrdinalIgnoreCase);
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.False(await db.Tasks.AnyAsync(t => t.TaskName == "Nope"));
+        }
+    }
+
+    private static HttpRequestMessage Rpc(string bearer, string json)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, AppConstants.McpPath)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        req.Headers.Accept.ParseAdd("application/json");
+        req.Headers.Accept.ParseAdd("text/event-stream");
+        return req;
+    }
+
+    private static string ExtractJson(string body)
+    {
+        if (body.TrimStart().StartsWith('{')) return body;
+        foreach (var line in body.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                return trimmed["data:".Length..].Trim();
+        }
+        return body;
+    }
+
+    private sealed class Host : IAsyncDisposable
+    {
+        public required WebApplicationFactory<Program> Factory { get; init; }
+        public required HttpClient Client { get; init; }
+        public required string Pat { get; init; }
+        public required string ViewerPat { get; init; }
+        public required int ProjectId { get; init; }
+        public required int TaskListId { get; init; }
+
+        public static async Task<Host> CreateAsync()
+        {
+            var dbName = Guid.NewGuid().ToString();
+            var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+                builder.ConfigureAppConfiguration((_, cfg) => cfg.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:DefaultConnection"] = "Server=unused;Database=unused;",
+                }));
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll(typeof(IDbContextOptionsConfiguration<ApplicationDbContext>));
+                    services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
+                    services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(dbName));
+                });
+            });
+
+            string pat;
+            string viewerPat;
+            int projectId;
+            int taskListId;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var pats = scope.ServiceProvider.GetRequiredService<IPersonalAccessTokenService>();
+                var active = await db.UserStatuses.FirstAsync(s => s.Name == "Active");
+                var writer = new Role
+                {
+                    Name = "McpTaskWriter",
+                    Description = "x",
+                    Permissions = "{\"mcp-use\":true,\"proj-view\":\"All\",\"task-view\":\"All\",\"task-create\":true,\"task-edit\":\"All\",\"user-view\":true,\"issue-view\":\"All\",\"milestone-view\":\"All\",\"time-view\":\"All\"}",
+                };
+                var viewer = new Role
+                {
+                    Name = "McpTaskViewer",
+                    Description = "x",
+                    Permissions = "{\"mcp-use\":true,\"proj-view\":\"All\",\"task-view\":\"All\",\"task-create\":false,\"task-edit\":\"None\",\"user-view\":true}",
+                };
+                db.Roles.AddRange(writer, viewer);
+                await db.SaveChangesAsync();
+                var alpha = TestSupport.NewUser("writer@mcptask.test", writer.Id, active.Id, false);
+                var viewUser = TestSupport.NewUser("viewer@mcptask.test", viewer.Id, active.Id, false);
+                db.Users.AddRange(alpha, viewUser);
+                await db.SaveChangesAsync();
+
+                var project = TestSupport.NewProject("MCP Write Proj", alpha.Id);
+                project.PublicId = "PRJ-MCPW1";
+                db.Projects.Add(project);
+                await db.SaveChangesAsync();
+                var list = new TaskList { Name = "Backlog", ProjectId = project.Id };
+                db.TaskLists.Add(list);
+                await db.SaveChangesAsync();
+                projectId = project.Id;
+                taskListId = list.Id;
+
+                pat = (await pats.CreateAsync(alpha.Id, "w", [AppConstants.McpScopeRead, AppConstants.McpScopeWrite])).Token;
+                viewerPat = (await pats.CreateAsync(viewUser.Id, "v", [AppConstants.McpScopeRead, AppConstants.McpScopeWrite])).Token;
+            }
+
+            return new Host
+            {
+                Factory = factory,
+                Client = factory.CreateClient(),
+                Pat = pat,
+                ViewerPat = viewerPat,
+                ProjectId = projectId,
+                TaskListId = taskListId,
+            };
+        }
+
+        public async ValueTask DisposeAsync() => await Factory.DisposeAsync();
+    }
+}

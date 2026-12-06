@@ -1,4 +1,4 @@
-namespace PMS.Domain.Constants;
+﻿namespace PMS.Domain.Constants;
 
 public static class AppConstants
 {
@@ -40,6 +40,7 @@ public static class AppConstants
     public const string PermProjectDelete = "proj-delete";
     public const string PermTaskView = "task-view";
     public const string PermTaskCreate = "task-create";
+    public const string PermTaskEdit = "task-edit";
     public const string PermTaskListCreate = "tasklist-create";
     public const string PermIssueView = "issue-view";
     public const string PermIssueCreate = "issue-create";
@@ -55,6 +56,7 @@ public static class AppConstants
     public const string PermAutomationManage = "automation-manage";
     public const string PermAuditView = "audit-view";
     public const string PermAssistantUse = "assistant-use";
+    public const string PermMcpUse = "mcp-use";
 
     // Project chat
     public const int ChatMaxBodyLength = 4000;
@@ -294,4 +296,110 @@ public static class AppConstants
         "Registration received. An administrator must approve your account before you can sign in.";
     public const string AccountPendingMessage =
         "Your account is awaiting administrator approval.";
+
+    // MCP server host and personal access tokens. Only a SHA-256 hash and a short prefix are stored.
+    public const string McpPath = "/mcp";
+    public const string McpToolPing = "ping";
+    public const string McpToolPingResult = "ok";
+    public const string McpToolPingDescription = "A harmless health check that returns ok.";
+    public const string McpToolWhoami = "whoami";
+    public const string McpToolWhoamiDescription = "The signed-in user's profile.";
+    public const string McpToolProjects = "projects";
+    public const string McpToolProjectsDescription = "Projects the signed-in user can see.";
+    public const string McpToolProjectGet = "project_get";
+    public const string McpToolProjectGetDescription = "One project by id.";
+    public const string McpToolTasks = "tasks";
+    public const string McpToolTasksDescription = "Tasks the signed-in user can see.";
+    public const string McpToolTaskGet = "task_get";
+    public const string McpToolTaskGetDescription = "One task by id.";
+    public const string McpToolTaskLists = "task_lists";
+    public const string McpToolTaskListsDescription = "Task lists the signed-in user can see.";
+    public const string McpToolMilestones = "milestones";
+    public const string McpToolMilestonesDescription = "Milestones the signed-in user can see.";
+    public const string McpToolIssues = "issues";
+    public const string McpToolIssuesDescription = "Issues the signed-in user can see.";
+    public const string McpToolTimeLogs = "time_logs";
+    public const string McpToolTimeLogsDescription = "Time logs the signed-in user can see.";
+    public const string McpToolUsers = "users";
+    public const string McpToolUsersDescription = "Users available for assignment.";
+    public const string McpToolLookups = "lookups";
+    public const string McpToolLookupsDescription = "Status and priority lookups.";
+    public const string McpToolMyWork = "my_work";
+    public const string McpToolMyWorkDescription = "Tasks assigned to the signed-in user.";
+    public const string McpToolProjectSummary = "project_summary";
+    public const string McpToolProjectSummaryDescription = "A short project summary with tasks and milestones.";
+    public const string McpNoUserMessage = "No signed-in user is available for this MCP request.";
+    public const string McpPageSizeRefusedMessage = "That page size is above the allowed maximum.";
+    public const string McpToolWriteProbe = "write_probe";
+    public const string McpToolWriteProbeDescription = "A capped write probe used to exercise dry_run, idempotency and the daily write cap.";
+    public const string McpToolCreateTask = "create_task";
+    public const string McpToolCreateTaskDescription = "Create one task.";
+    public const string McpToolUpdateTask = "update_task";
+    public const string McpToolUpdateTaskDescription = "Update allowlisted fields on a task.";
+    public const string McpToolChangeStatus = "change_status";
+    public const string McpToolChangeStatusDescription = "Change a task status.";
+    public const string McpToolAssign = "assign";
+    public const string McpToolAssignDescription = "Assign a task to a user.";
+    public const string McpToolSetDates = "set_dates";
+    public const string McpToolSetDatesDescription = "Set a task start and due dates.";
+    public const string McpToolSetPriority = "set_priority";
+    public const string McpToolSetPriorityDescription = "Set a task priority.";
+    public const string McpToolAddComment = "add_comment";
+    public const string McpToolAddCommentDescription = "Append a comment to the task description.";
+    public const string McpToolBulkCreateTasks = "bulk_create_tasks";
+    public const string McpToolBulkCreateTasksDescription = "Create several tasks in one capped call.";
+    public const string McpUnknownFieldMessage = "Unknown or disallowed field for MCP task updates.";
+    public const string McpTaskNameRequiredMessage = "A task name is required.";
+    public const string McpCommentRequiredMessage = "A comment body is required.";
+    public const string McpBulkJsonInvalidMessage = "bulk_create_tasks expects a JSON array of objects with task_name.";
+    public const string McpPermissionDeniedMessage = "You do not have permission for that MCP write.";
+    public const string McpToolCreateMilestone = "create_milestone";
+    public const string McpToolCreateMilestoneDescription = "Create a milestone.";
+    public const string McpToolUpdateMilestone = "update_milestone";
+    public const string McpToolUpdateMilestoneDescription = "Update a milestone.";
+    public const string McpToolCreateTaskList = "create_task_list";
+    public const string McpToolCreateTaskListDescription = "Create a task list.";
+    public const string McpToolUpdateTaskList = "update_task_list";
+    public const string McpToolUpdateTaskListDescription = "Update a task list.";
+    public const string McpToolPlaceTask = "place_task";
+    public const string McpToolPlaceTaskDescription = "Place a task on a milestone and/or task list.";
+    public const string McpMilestoneNameRequiredMessage = "A milestone name is required.";
+    public const string McpTaskListNameRequiredMessage = "A task list name is required.";
+    public const string PermMilestoneEdit = "milestone-edit";
+    public const string PermTaskListEdit = "tasklist-edit";
+    public static readonly string[] McpTaskMutableFields =
+    [
+        "task_name", "description", "status_id", "priority_id", "assignee_id",
+        "task_list_id", "milestone_id", "start_date", "due_date", "tags",
+        "estimated_hours", "billing_type",
+    ];
+    public const string McpDailyWriteCapMessage = "The daily write cap for this token has been reached.";
+    public const string McpMaxItemsRefusedMessage = "That many items in one call is above the allowed maximum.";
+    public const string McpIdempotencyKeyInvalidMessage = "The idempotency key is required to be short enough to store.";
+    public const string McpNoTokenMessage = "No MCP personal access token is available for this request.";
+    public const string McpDryRunPrefix = "dry_run:";
+    public const int McpIdempotencyKeyMaxLength = 128;
+    public const int McpIdempotencyResultMaxLength = 4000;
+    public const string McpTokenPrefix = "pms_pat_";
+    public const string McpScopeRead = "read";
+    public const string McpScopeWrite = "write";
+    public const int McpTokenHashLength = 64;
+    public const int McpTokenVisiblePrefixLength = 12;
+    public const int McpTokenNameMaxLength = 100;
+    public const int McpTokenScopesMaxLength = 32;
+    public const int McpTokenLifetimeDays = 90;
+    public const int McpTokensPerUserLimit = 10;
+    public const int McpAuditToolMaxLength = 80;
+    public const int McpAuditOutcomeMaxLength = 40;
+    public const int McpAuditRetentionDays = 90;
+    public const int McpDailyWriteCap = 200;
+    public const int McpMaxItemsPerCall = 50;
+    public const int McpDefaultPageSize = 25;
+    public const int McpMaxPageSize = 100;
+    public const string McpTokenNameInvalidMessage = "A token name is required and must be short enough to store.";
+    public const string McpTokenScopesInvalidMessage = "Scopes may only be read and write.";
+    public const string McpTokenLimitMessage = "The personal access token limit for this user has been reached.";
+    public const string McpTokenNotFoundMessage = "That personal access token was not found.";
+    public const string McpTokenReadOnlyMessage = "This personal access token does not allow writes.";
+    public const string McpPatScheme = "McpPat";
 }

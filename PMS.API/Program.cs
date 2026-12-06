@@ -1,3 +1,4 @@
+﻿using PMS.Mcp;
 using System.Text;
 using System.Threading.RateLimiting;
 using System.Text.Json;
@@ -20,6 +21,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddSingleton<PMS.API.Hubs.ChatConnectionRegistry>();
 builder.Services.AddSingleton<PMS.Application.Common.Interfaces.IChatAccessSync, PMS.API.Hubs.ChatAccessSync>();
 builder.Services.AddApplicationServices();
+builder.Services.AddPmsMcpServer();
 // Forgot-password e-mail goes through the Techspear Mail Service (see MailService:* settings).
 builder.Services.AddHttpClient<PMS.Application.Common.Interfaces.IMailSender, PMS.Infrastructure.Services.TechspearMailClient>();
 builder.Services.AddSingleton(new PMS.Application.Common.PasswordResetSettings(
@@ -64,6 +66,13 @@ builder.Services.AddAuthentication(options =>
         options.ForwardDefaultSelector = context =>
         {
             var header = context.Request.Headers.Authorization.ToString();
+            if (header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                && header.Length > "Bearer ".Length
+                && header["Bearer ".Length..].TrimStart().StartsWith(AppConstants.McpTokenPrefix, StringComparison.Ordinal))
+            {
+                return PMS.API.Security.McpPatAuthenticationHandler.SchemeName;
+            }
+
             if (string.Equals(hubMode, "Hub", StringComparison.OrdinalIgnoreCase)
                 && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             {
@@ -80,6 +89,8 @@ builder.Services.AddAuthentication(options =>
             return JwtBearerDefaults.AuthenticationScheme;
         };
     })
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, PMS.API.Security.McpPatAuthenticationHandler>(
+        PMS.API.Security.McpPatAuthenticationHandler.SchemeName, _ => { })
     .AddJwtBearer("SpearId", options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -229,6 +240,7 @@ builder.Services.AddSignalR()
 builder.Services.AddControllers(options =>
     {
         options.Filters.Add<PMS.API.Security.AccessScopeFilter>();
+        options.Filters.Add<PMS.API.Security.McpPatScopeFilter>();
         options.Filters.Add<PMS.API.Security.AccessDeniedExceptionFilter>();
     })
     .AddJsonOptions(options =>
@@ -322,6 +334,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapPmsMcp().RequireAuthorization();
 app.MapHub<PMS.API.Hubs.ChatHub>("/hubs/chat");
 
 // Apply any pending EF Core migrations and seed reference/lookup data

@@ -77,6 +77,19 @@ public class AccessScopeFilter : IAsyncActionFilter
                 return;
             }
 
+            // MCP personal-access-token management needs mcp-use (Admin always can), for internal and external users alike.
+            if (_scope.IsLoaded && !_scope.IsAdmin
+                && ((context.ActionDescriptor as ControllerActionDescriptor)?.ControllerName ?? "")
+                    .Equals("McpTokens", StringComparison.OrdinalIgnoreCase)
+                && _scope.Level(AppConstants.PermMcpUse) == null)
+            {
+                context.Result = new ObjectResult(ApiResponse<object>.Fail("Access denied."))
+                {
+                    StatusCode = StatusCodes.Status403Forbidden,
+                };
+                return;
+            }
+
             if (_scope.IsExternal && !_scope.IsAdmin)
             {
                 var controller = (context.ActionDescriptor as ControllerActionDescriptor)?.ControllerName ?? "";
@@ -187,6 +200,10 @@ public static class ExternalPermissionMap
         // Assistant: every call needs assistant-use. Off unless a role is given it (Admin is seeded with it).
         if (controller.Equals("Assistant", StringComparison.OrdinalIgnoreCase))
             return AppConstants.PermAssistantUse;
+
+        // MCP tokens: every call needs mcp-use. Off unless a role is given it (Admin is seeded with it).
+        if (controller.Equals("McpTokens", StringComparison.OrdinalIgnoreCase))
+            return AppConstants.PermMcpUse;
 
         // Project chat: reading (and marking read) needs chat-view, writing needs chat-post.
         if (controller.Equals("Chat", StringComparison.OrdinalIgnoreCase))

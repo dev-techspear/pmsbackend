@@ -689,6 +689,111 @@ namespace PMS.Infrastructure.Migrations
                     b.ToTable("master_lookups", "pms");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.McpAuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ArgumentsRedacted")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("TokenId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ToolName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TokenId", "CreatedAt");
+
+                    b.ToTable("mcp_audit_logs", "pms");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.McpIdempotencyKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ResultPayload")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("TokenId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenId");
+
+                    b.HasIndex("TokenId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("mcp_idempotency_keys", "pms");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.McpUsageDaily", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("TokenId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("UsageDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("WriteCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenId");
+
+                    b.HasIndex("TokenId", "UsageDate")
+                        .IsUnique();
+
+                    b.ToTable("mcp_usage_daily", "pms");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.Milestone", b =>
                 {
                     b.Property<int>("Id")
@@ -804,6 +909,61 @@ namespace PMS.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("password_reset_tokens", "pms");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.PersonalAccessToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Scopes")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "RevokedAt");
+
+                    b.ToTable("personal_access_tokens", "pms");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.Project", b =>
@@ -2400,6 +2560,47 @@ namespace PMS.Infrastructure.Migrations
                     b.Navigation("StatusMaster");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.McpAuditLog", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.PersonalAccessToken", "Token")
+                        .WithMany("AuditLogs")
+                        .HasForeignKey("TokenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Token");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.McpIdempotencyKey", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.PersonalAccessToken", "Token")
+                        .WithMany("IdempotencyKeys")
+                        .HasForeignKey("TokenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Token");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.McpUsageDaily", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.PersonalAccessToken", "Token")
+                        .WithMany("UsageDaily")
+                        .HasForeignKey("TokenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Token");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.Milestone", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.User", "Owner")
@@ -2439,6 +2640,17 @@ namespace PMS.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.PasswordResetToken", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.PersonalAccessToken", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.User", "User")
                         .WithMany()
@@ -3044,6 +3256,15 @@ namespace PMS.Infrastructure.Migrations
                     b.Navigation("Issues");
 
                     b.Navigation("TaskLists");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.PersonalAccessToken", b =>
+                {
+                    b.Navigation("AuditLogs");
+
+                    b.Navigation("IdempotencyKeys");
+
+                    b.Navigation("UsageDaily");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.Project", b =>

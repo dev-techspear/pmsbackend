@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PMS.Application.Services.Interfaces;
 using PMS.Application.Services.Implementations;
@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<ICredentialService, CredentialService>();
         services.AddScoped<IProjectLinkService, ProjectLinkService>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
+        services.AddScoped<IPersonalAccessTokenService, PersonalAccessTokenService>();
+        services.AddScoped<IMcpWriteSafetyService, McpWriteSafetyService>();
         services.AddScoped<IProjectNoteService, ProjectNoteService>();
         services.AddScoped<IProjectGroupService, ProjectGroupService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();

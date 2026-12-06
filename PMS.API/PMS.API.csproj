@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PMS.Infrastructure\PMS.Infrastructure.csproj" />
+    <ProjectReference Include="..\PMS.Mcp\PMS.Mcp.csproj" />
   </ItemGroup>
 
   <ItemGroup>
