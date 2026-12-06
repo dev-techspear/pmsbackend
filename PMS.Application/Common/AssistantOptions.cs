@@ -12,6 +12,12 @@ public sealed class AssistantOptions
 
     public bool Enabled { get; set; }
 
+    /// <summary>
+    /// When true, DI registers a local scripted LLM instead of NVIDIA.
+    /// For Development / E2E only — production must keep this false and use Key Vault for the API key.
+    /// </summary>
+    public bool UseFakeLlm { get; set; }
+
     public NvidiaOptions Nvidia { get; set; } = new();
 
     public sealed class NvidiaOptions
