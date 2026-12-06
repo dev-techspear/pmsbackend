@@ -453,7 +453,7 @@ public static class AppConstants
     [
         "token", "password", "secret", "authorization", "bearer", "pat", "apikey", "api_key",
     ];
-    public const int McpDailyWriteCap = 200;
+    public const int McpDailyWriteCap = 1000;
     public const int McpMaxItemsPerCall = 50;
     public const int McpDefaultPageSize = 25;
     public const int McpMaxPageSize = 100;
