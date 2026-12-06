@@ -40,6 +40,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<PersonalAccessToken> PersonalAccessTokens => Set<PersonalAccessToken>();
     public DbSet<McpAuditLog> McpAuditLogs => Set<McpAuditLog>();
     public DbSet<McpUsageDaily> McpUsageDaily => Set<McpUsageDaily>();
+    public DbSet<McpIdempotencyKey> McpIdempotencyKeys => Set<McpIdempotencyKey>();
     public DbSet<ProjectLink> ProjectLinks => Set<ProjectLink>();
     public DbSet<ProjectLinkRoleAccess> ProjectLinkRoleAccesses => Set<ProjectLinkRoleAccess>();
     public DbSet<ProjectLinkUserAccess> ProjectLinkUserAccesses => Set<ProjectLinkUserAccess>();
@@ -623,6 +624,16 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<McpUsageDaily>().HasIndex(u => new { u.TokenId, u.UsageDate }).IsUnique();
         modelBuilder.Entity<McpUsageDaily>().HasOne(u => u.Token).WithMany(t => t.UsageDaily)
             .HasForeignKey(u => u.TokenId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<McpIdempotencyKey>().Property(k => k.Key)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpIdempotencyKeyMaxLength);
+        modelBuilder.Entity<McpIdempotencyKey>().Property(k => k.ResultPayload)
+            .HasMaxLength(PMS.Domain.Constants.AppConstants.McpIdempotencyResultMaxLength);
+        modelBuilder.Entity<McpIdempotencyKey>().Property(k => k.CreatedAt).HasColumnType("datetime2");
+        modelBuilder.Entity<McpIdempotencyKey>().HasIndex(k => k.TokenId);
+        modelBuilder.Entity<McpIdempotencyKey>().HasIndex(k => new { k.TokenId, k.Key }).IsUnique();
+        modelBuilder.Entity<McpIdempotencyKey>().HasOne(k => k.Token).WithMany(t => t.IdempotencyKeys)
+            .HasForeignKey(k => k.TokenId).OnDelete(DeleteBehavior.Cascade);
 
         // Project links & notes (same sharing model as documents)
         modelBuilder.Entity<ProjectLink>().HasQueryFilter(x => !x.IsDeleted);

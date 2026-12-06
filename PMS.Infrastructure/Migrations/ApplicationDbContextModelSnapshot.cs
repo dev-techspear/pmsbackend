@@ -733,6 +733,40 @@ namespace PMS.Infrastructure.Migrations
                     b.ToTable("mcp_audit_logs", "pms");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.McpIdempotencyKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ResultPayload")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("TokenId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenId");
+
+                    b.HasIndex("TokenId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("mcp_idempotency_keys", "pms");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.McpUsageDaily", b =>
                 {
                     b.Property<int>("Id")
@@ -2545,6 +2579,17 @@ namespace PMS.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.McpIdempotencyKey", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.PersonalAccessToken", "Token")
+                        .WithMany("IdempotencyKeys")
+                        .HasForeignKey("TokenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Token");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.McpUsageDaily", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.PersonalAccessToken", "Token")
@@ -3216,6 +3261,8 @@ namespace PMS.Infrastructure.Migrations
             modelBuilder.Entity("PMS.Domain.Entities.PersonalAccessToken", b =>
                 {
                     b.Navigation("AuditLogs");
+
+                    b.Navigation("IdempotencyKeys");
 
                     b.Navigation("UsageDaily");
                 });

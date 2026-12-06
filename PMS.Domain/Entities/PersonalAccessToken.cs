@@ -23,4 +23,5 @@ public class PersonalAccessToken : BaseEntity
 
     public ICollection<McpAuditLog> AuditLogs { get; set; } = new List<McpAuditLog>();
     public ICollection<McpUsageDaily> UsageDaily { get; set; } = new List<McpUsageDaily>();
+    public ICollection<McpIdempotencyKey> IdempotencyKeys { get; set; } = new List<McpIdempotencyKey>();
 }

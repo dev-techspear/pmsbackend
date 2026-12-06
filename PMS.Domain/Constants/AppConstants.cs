@@ -325,6 +325,15 @@ public static class AppConstants
     public const string McpToolProjectSummaryDescription = "A short project summary with tasks and milestones.";
     public const string McpNoUserMessage = "No signed-in user is available for this MCP request.";
     public const string McpPageSizeRefusedMessage = "That page size is above the allowed maximum.";
+    public const string McpToolWriteProbe = "write_probe";
+    public const string McpToolWriteProbeDescription = "A capped write probe used to exercise dry_run, idempotency and the daily write cap.";
+    public const string McpDailyWriteCapMessage = "The daily write cap for this token has been reached.";
+    public const string McpMaxItemsRefusedMessage = "That many items in one call is above the allowed maximum.";
+    public const string McpIdempotencyKeyInvalidMessage = "The idempotency key is required to be short enough to store.";
+    public const string McpNoTokenMessage = "No MCP personal access token is available for this request.";
+    public const string McpDryRunPrefix = "dry_run:";
+    public const int McpIdempotencyKeyMaxLength = 128;
+    public const int McpIdempotencyResultMaxLength = 4000;
     public const string McpTokenPrefix = "pms_pat_";
     public const string McpScopeRead = "read";
     public const string McpScopeWrite = "write";

@@ -35,6 +35,7 @@ public class McpReadToolsTests
         AppConstants.McpToolTimeLogs,
         AppConstants.McpToolUsers,
         AppConstants.McpToolWhoami,
+        AppConstants.McpToolWriteProbe,
     ];
 
     [Fact]

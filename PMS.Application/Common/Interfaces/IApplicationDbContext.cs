@@ -34,6 +34,7 @@ public interface IApplicationDbContext
     DbSet<PersonalAccessToken> PersonalAccessTokens { get; }
     DbSet<McpAuditLog> McpAuditLogs { get; }
     DbSet<McpUsageDaily> McpUsageDaily { get; }
+    DbSet<McpIdempotencyKey> McpIdempotencyKeys { get; }
     DbSet<ProjectLink> ProjectLinks { get; }
     DbSet<ProjectLinkRoleAccess> ProjectLinkRoleAccesses { get; }
     DbSet<ProjectLinkUserAccess> ProjectLinkUserAccesses { get; }

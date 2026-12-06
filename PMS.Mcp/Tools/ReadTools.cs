@@ -40,7 +40,7 @@ public sealed class ReadTools
         _masters = masters;
     }
 
-    [McpServerTool(Name = AppConstants.McpToolWhoami), Description(AppConstants.McpToolWhoamiDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolWhoami), Description(AppConstants.McpToolWhoamiDescription)]
     public async Task<string> Whoami(CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -48,7 +48,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(me);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolProjects), Description(AppConstants.McpToolProjectsDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolProjects), Description(AppConstants.McpToolProjectsDescription)]
     public async Task<string> ListProjects(
         [Description("Page size")] int? pageSize,
         [Description("Search text")] string? search,
@@ -68,7 +68,7 @@ public sealed class ReadTools
         }
     }
 
-    [McpServerTool(Name = AppConstants.McpToolProjectGet), Description(AppConstants.McpToolProjectGetDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolProjectGet), Description(AppConstants.McpToolProjectGetDescription)]
     public async Task<string> GetProject(int project_id, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -76,7 +76,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolTasks), Description(AppConstants.McpToolTasksDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolTasks), Description(AppConstants.McpToolTasksDescription)]
     public async Task<string> ListTasks(int? page_size, int? project_id, int? task_list_id, int? status_id, int? assignee_id, string? search, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -85,7 +85,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolTaskGet), Description(AppConstants.McpToolTaskGetDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolTaskGet), Description(AppConstants.McpToolTaskGetDescription)]
     public async Task<string> GetTask(int task_id, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -93,7 +93,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolTaskLists), Description(AppConstants.McpToolTaskListsDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolTaskLists), Description(AppConstants.McpToolTaskListsDescription)]
     public async Task<string> ListTaskLists(int? project_id, string? search, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -101,7 +101,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolMilestones), Description(AppConstants.McpToolMilestonesDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolMilestones), Description(AppConstants.McpToolMilestonesDescription)]
     public async Task<string> ListMilestones(int? page_size, int? project_id, int? status_id, string? search, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -110,7 +110,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolIssues), Description(AppConstants.McpToolIssuesDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolIssues), Description(AppConstants.McpToolIssuesDescription)]
     public async Task<string> ListIssues(int? page_size, int? project_id, int? status_id, int? assignee_id, string? search, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -119,7 +119,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolTimeLogs), Description(AppConstants.McpToolTimeLogsDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolTimeLogs), Description(AppConstants.McpToolTimeLogsDescription)]
     public async Task<string> ListTimeLogs(int? page_size, int? project_id, int? task_id, int? user_id, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -128,7 +128,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolUsers), Description(AppConstants.McpToolUsersDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolUsers), Description(AppConstants.McpToolUsersDescription)]
     public async Task<string> ListUsers(int? page_size, string? search, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -137,7 +137,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(result);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolLookups), Description(AppConstants.McpToolLookupsDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolLookups), Description(AppConstants.McpToolLookupsDescription)]
     public async Task<string> Lookups(CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -146,7 +146,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(new { statuses, priorities });
     }
 
-    [McpServerTool(Name = AppConstants.McpToolMyWork), Description(AppConstants.McpToolMyWorkDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolMyWork), Description(AppConstants.McpToolMyWorkDescription)]
     public async Task<string> MyWork(int? page_size, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);
@@ -155,7 +155,7 @@ public sealed class ReadTools
         return McpRequestContext.Json(tasks);
     }
 
-    [McpServerTool(Name = AppConstants.McpToolProjectSummary), Description(AppConstants.McpToolProjectSummaryDescription)]
+    [McpServerTool(ReadOnly = true, Destructive = false, Name = AppConstants.McpToolProjectSummary), Description(AppConstants.McpToolProjectSummaryDescription)]
     public async Task<string> ProjectSummary(int project_id, CancellationToken cancellationToken)
     {
         await _ctx.EnsureScopeAsync(cancellationToken);

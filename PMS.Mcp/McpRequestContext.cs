@@ -29,6 +29,18 @@ public sealed class McpRequestContext
     public int UserId => _scope.UserId
         ?? throw new InvalidOperationException(AppConstants.McpNoUserMessage);
 
+    public int TokenId
+    {
+        get
+        {
+            var raw = _http.HttpContext?.User.FindFirst("mcp_token_id")?.Value
+                ?? throw new InvalidOperationException(AppConstants.McpNoTokenMessage);
+            if (!int.TryParse(raw, out var tokenId))
+                throw new InvalidOperationException(AppConstants.McpNoTokenMessage);
+            return tokenId;
+        }
+    }
+
     public async Task EnsureScopeAsync(CancellationToken cancellationToken)
     {
         if (_scope.IsLoaded) return;
