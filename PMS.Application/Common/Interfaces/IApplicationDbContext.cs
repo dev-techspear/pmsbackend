@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using PMS.Domain.Entities;
 
 namespace PMS.Application.Common.Interfaces;
@@ -31,6 +31,9 @@ public interface IApplicationDbContext
     DbSet<AssistantSession> AssistantSessions { get; }
     DbSet<AssistantMessage> AssistantMessages { get; }
     DbSet<AssistantPendingOperation> AssistantPendingOperations { get; }
+    DbSet<PersonalAccessToken> PersonalAccessTokens { get; }
+    DbSet<McpAuditLog> McpAuditLogs { get; }
+    DbSet<McpUsageDaily> McpUsageDaily { get; }
     DbSet<ProjectLink> ProjectLinks { get; }
     DbSet<ProjectLinkRoleAccess> ProjectLinkRoleAccesses { get; }
     DbSet<ProjectLinkUserAccess> ProjectLinkUserAccesses { get; }
