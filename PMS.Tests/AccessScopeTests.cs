@@ -285,7 +285,7 @@ public class AccessScopeTests
         var reachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Auth", "Masters", "Users", "Projects", "ProjectGroups", "ProjectTemplates", "Documents",
-            "Tasks", "TaskLists", "Issues", "Milestones", "TimeLogs", "Timesheets", "Teams", "Chat", "Credentials", "ProjectLinks", "ProjectNotes", "Audit", "Assistant", "McpTokens",
+            "Tasks", "TaskLists", "Issues", "Milestones", "TimeLogs", "Timesheets", "Teams", "Chat", "Credentials", "ProjectLinks", "ProjectNotes", "Audit", "McpAudit", "Assistant", "McpTokens",
         };
         // Graph = searches the whole company directory (names/emails of every employee).
         var closed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Graph" };

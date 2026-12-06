@@ -402,6 +402,14 @@ public static class AppConstants
     public const int McpAuditToolMaxLength = 80;
     public const int McpAuditOutcomeMaxLength = 40;
     public const int McpAuditRetentionDays = 90;
+    public const string McpRedactedPlaceholder = "[REDACTED]";
+    public const string McpAuditOutcomeOk = "ok";
+    public const string McpAuditOutcomeError = "error";
+    public const string McpAuditOutcomeOther = "other";
+    public static readonly string[] McpAuditSecretKeyTokens =
+    [
+        "token", "password", "secret", "authorization", "bearer", "pat", "apikey", "api_key",
+    ];
     public const int McpDailyWriteCap = 200;
     public const int McpMaxItemsPerCall = 50;
     public const int McpDefaultPageSize = 25;
