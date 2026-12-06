@@ -14,12 +14,14 @@ public sealed class TaskWriteTools
     private readonly McpRequestContext _ctx;
     private readonly ITaskService _tasks;
     private readonly IMcpWriteSafetyService _safety;
+    private readonly Microsoft.Extensions.Logging.ILogger<TaskWriteTools> _logger;
 
-    public TaskWriteTools(McpRequestContext ctx, ITaskService tasks, IMcpWriteSafetyService safety)
+    public TaskWriteTools(McpRequestContext ctx, ITaskService tasks, IMcpWriteSafetyService safety, Microsoft.Extensions.Logging.ILogger<TaskWriteTools> logger)
     {
         _ctx = ctx;
         _tasks = tasks;
         _safety = safety;
+        _logger = logger;
     }
 
     [McpServerTool(Name = AppConstants.McpToolCreateTask, ReadOnly = false, Destructive = false, Idempotent = false),
@@ -82,14 +84,57 @@ public sealed class TaskWriteTools
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default)
     {
+        JsonDocument? fieldsDoc = null;
+        Dictionary<string, JsonElement> fields = new(StringComparer.Ordinal);
         if (!string.IsNullOrWhiteSpace(fields_json))
         {
-            using var doc = JsonDocument.Parse(fields_json);
-            foreach (var prop in doc.RootElement.EnumerateObject())
+            try
+            {
+                fieldsDoc = JsonDocument.Parse(fields_json);
+            }
+            catch (JsonException)
+            {
+                return AppConstants.McpFieldsJsonInvalidMessage;
+            }
+
+            if (fieldsDoc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                fieldsDoc.Dispose();
+                return AppConstants.McpFieldsJsonInvalidMessage;
+            }
+
+            foreach (var prop in fieldsDoc.RootElement.EnumerateObject())
             {
                 if (!Mutable.Contains(prop.Name))
-                    return AppConstants.McpUnknownFieldMessage + ": " + prop.Name;
+                {
+                    var unknown = prop.Name;
+                    fieldsDoc.Dispose();
+                    return AppConstants.McpUnknownFieldMessage + ": " + unknown;
+                }
+                fields[prop.Name] = prop.Value;
             }
+        }
+
+        using var _ = fieldsDoc;
+        TaskUpdateRequest request;
+        try
+        {
+            // Named parameters win; fields_json fills the rest. Wrong types are refused, never silently dropped.
+            request = new TaskUpdateRequest(
+                TaskName: task_name ?? FieldString(fields, "task_name"),
+                Description: description ?? FieldString(fields, "description"),
+                StatusId: status_id ?? FieldInt(fields, "status_id"),
+                PriorityId: priority_id ?? FieldInt(fields, "priority_id"),
+                AssigneeId: assignee_id ?? FieldInt(fields, "assignee_id"),
+                TaskListId: task_list_id ?? FieldInt(fields, "task_list_id"),
+                MilestoneId: milestone_id ?? FieldInt(fields, "milestone_id"),
+                StartDate: start_date ?? FieldDate(fields, "start_date"),
+                DueDate: due_date ?? FieldDate(fields, "due_date"),
+                Tags: tags ?? FieldString(fields, "tags"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message;
         }
 
         return await WriteAsync(1, dryRun, idempotencyKey,
@@ -97,17 +142,7 @@ public sealed class TaskWriteTools
             async () =>
             {
                 _ctx.EnsurePermission(AppConstants.PermTaskEdit);
-                var updated = await _tasks.UpdateTaskAsync(task_id, new TaskUpdateRequest(
-                    TaskName: task_name,
-                    Description: description,
-                    StatusId: status_id,
-                    PriorityId: priority_id,
-                    AssigneeId: assignee_id,
-                    TaskListId: task_list_id,
-                    MilestoneId: milestone_id,
-                    StartDate: start_date,
-                    DueDate: due_date,
-                    Tags: tags), _ctx.UserId.ToString());
+                var updated = await _tasks.UpdateTaskAsync(task_id, request, _ctx.UserId.ToString());
                 return McpRequestContext.Json(updated);
             }, cancellationToken);
     }
@@ -192,7 +227,8 @@ public sealed class TaskWriteTools
             using var doc = JsonDocument.Parse(tasks_json);
             if (doc.RootElement.ValueKind != JsonValueKind.Array)
                 return AppConstants.McpBulkJsonInvalidMessage;
-            items = doc.RootElement.EnumerateArray().ToArray();
+            // Clone: the elements must outlive the document, which is disposed when this block ends.
+            items = doc.RootElement.EnumerateArray().Select(e => e.Clone()).ToArray();
         }
         catch (JsonException)
         {
@@ -213,25 +249,78 @@ public sealed class TaskWriteTools
                 return AppConstants.McpBulkJsonInvalidMessage;
         }
 
+        // Parse every item first: a wrong type anywhere refuses the whole call before a single task exists.
+        List<CreateTaskRequest> requests;
+        try
+        {
+            requests = items.Select(item => BuildCreate(item, project_id, task_list_id)).ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message;
+        }
+
         return await WriteAsync(items.Length, dryRun, idempotencyKey,
             AppConstants.McpDryRunPrefix + "bulk_create_tasks=" + items.Length,
             async () =>
             {
                 _ctx.EnsurePermission(AppConstants.PermTaskCreate);
                 var created = new List<object>();
-                foreach (var item in items)
+                foreach (var request in requests)
                 {
-                    var name = item.GetProperty("task_name").GetString()!.Trim();
-                    var description = item.TryGetProperty("description", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
-                    var row = await _tasks.CreateTaskAsync(new CreateTaskRequest(
-                        TaskName: name,
-                        ProjectId: project_id,
-                        TaskListId: task_list_id,
-                        Description: description), _ctx.UserId.ToString());
-                    created.Add(row);
+                    try
+                    {
+                        created.Add(await _tasks.CreateTaskAsync(request, _ctx.UserId.ToString()));
+                    }
+                    catch (Exception ex) when (created.Count > 0)
+                    {
+                        // Each task is saved on its own, so say exactly how far it got instead of hiding the tasks that exist.
+                        throw new InvalidOperationException(string.Format(
+                            AppConstants.McpBulkStoppedFormat, created.Count, requests.Count, McpRequestContext.SafeError(ex, _logger)));
+                    }
                 }
                 return McpRequestContext.Json(created);
             }, cancellationToken);
+    }
+
+    private static CreateTaskRequest BuildCreate(JsonElement item, int? projectId, int? defaultTaskListId)
+    {
+        var fields = item.EnumerateObject().ToDictionary(p => p.Name, p => p.Value, StringComparer.Ordinal);
+        return new CreateTaskRequest(
+            TaskName: FieldString(fields, "task_name")!.Trim(),
+            ProjectId: projectId,
+            TaskListId: FieldInt(fields, "task_list_id") ?? defaultTaskListId,
+            MilestoneId: FieldInt(fields, "milestone_id"),
+            AssigneeId: FieldInt(fields, "assignee_id"),
+            StatusId: FieldInt(fields, "status_id"),
+            PriorityId: FieldInt(fields, "priority_id"),
+            Description: FieldString(fields, "description"),
+            Tags: FieldString(fields, "tags"),
+            StartDate: FieldDate(fields, "start_date"),
+            DueDate: FieldDate(fields, "due_date"));
+    }
+
+    private static string? FieldString(IReadOnlyDictionary<string, JsonElement> f, string name)
+    {
+        if (!f.TryGetValue(name, out var v) || v.ValueKind == JsonValueKind.Null) return null;
+        if (v.ValueKind != JsonValueKind.String) throw new InvalidOperationException(AppConstants.McpFieldInvalidMessage + ": " + name);
+        return v.GetString();
+    }
+
+    private static int? FieldInt(IReadOnlyDictionary<string, JsonElement> f, string name)
+    {
+        if (!f.TryGetValue(name, out var v) || v.ValueKind == JsonValueKind.Null) return null;
+        if (v.ValueKind != JsonValueKind.Number || !v.TryGetInt32(out var n))
+            throw new InvalidOperationException(AppConstants.McpFieldInvalidMessage + ": " + name);
+        return n;
+    }
+
+    private static DateTime? FieldDate(IReadOnlyDictionary<string, JsonElement> f, string name)
+    {
+        if (!f.TryGetValue(name, out var v) || v.ValueKind == JsonValueKind.Null) return null;
+        if (v.ValueKind != JsonValueKind.String || !v.TryGetDateTime(out var d))
+            throw new InvalidOperationException(AppConstants.McpFieldInvalidMessage + ": " + name);
+        return d;
     }
 
     private async Task<string> WriteAsync(
@@ -256,7 +345,7 @@ public sealed class TaskWriteTools
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            return McpRequestContext.SafeError(ex, _logger);
         }
     }
 }

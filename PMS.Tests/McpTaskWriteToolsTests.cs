@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -28,7 +28,7 @@ public class McpTaskWriteToolsTests
             "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + AppConstants.McpToolUpdateTask
             + "\",\"arguments\":{\"task_id\":1,\"fields_json\":\"{\\\"archived\\\":true}\"}}}");
         var refuseBody = ExtractJson(await (await host.Client.SendAsync(refuseReq)).Content.ReadAsStringAsync());
-        Assert.Contains(AppConstants.McpUnknownFieldMessage, refuseBody, StringComparison.Ordinal);
+        Assert.True(refuseBody.Contains(AppConstants.McpUnknownFieldMessage), refuseBody);
 
         using var createReq = Rpc(host.Pat,
             "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"" + AppConstants.McpToolCreateTask
@@ -56,6 +56,72 @@ public class McpTaskWriteToolsTests
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             Assert.False(await db.Tasks.AnyAsync(t => t.TaskName == "Nope"));
+        }
+    }
+
+    private static string CallJson(int id, string tool, string argumentsJson) =>
+        "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool + "\",\"arguments\":" + argumentsJson + "}}";
+
+    [Fact]
+    public async Task Update_task_applies_fields_json_and_refuses_a_wrong_type_without_changing_anything()
+    {
+        await using var host = await Host.CreateAsync();
+        using var create = Rpc(host.Pat, CallJson(1, AppConstants.McpToolCreateTask,
+            "{\"task_name\":\"Fields target\",\"project_id\":" + host.ProjectId + ",\"task_list_id\":" + host.TaskListId + "}"));
+        await host.Client.SendAsync(create);
+        int taskId;
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            taskId = (await db.Tasks.FirstAsync(t => t.TaskName == "Fields target")).Id;
+        }
+
+        using var apply = Rpc(host.Pat, CallJson(2, AppConstants.McpToolUpdateTask,
+            "{\"task_id\":" + taskId + ",\"fields_json\":\"{\\\"description\\\":\\\"set through json\\\"}\"}"));
+        await host.Client.SendAsync(apply);
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal("set through json", (await db.Tasks.FirstAsync(t => t.Id == taskId)).Description);
+        }
+
+        using var wrong = Rpc(host.Pat, CallJson(3, AppConstants.McpToolUpdateTask,
+            "{\"task_id\":" + taskId + ",\"fields_json\":\"{\\\"description\\\":\\\"must not apply\\\",\\\"status_id\\\":\\\"abc\\\"}\"}"));
+        var body = ExtractJson(await (await host.Client.SendAsync(wrong)).Content.ReadAsStringAsync());
+        Assert.Contains(AppConstants.McpFieldInvalidMessage, body, StringComparison.Ordinal);
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal("set through json", (await db.Tasks.FirstAsync(t => t.Id == taskId)).Description);
+        }
+    }
+
+    [Fact]
+    public async Task Bulk_create_keeps_every_field_and_a_bad_item_creates_nothing()
+    {
+        await using var host = await Host.CreateAsync();
+
+        using var good = Rpc(host.Pat, CallJson(1, AppConstants.McpToolBulkCreateTasks,
+            "{\"project_id\":" + host.ProjectId + ",\"task_list_id\":" + host.TaskListId
+            + ",\"tasks_json\":\"[{\\\"task_name\\\":\\\"Bulk A\\\",\\\"description\\\":\\\"first\\\",\\\"tags\\\":\\\"alpha\\\"}]\"}"));
+        await host.Client.SendAsync(good);
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var row = await db.Tasks.FirstAsync(t => t.TaskName == "Bulk A");
+            Assert.Equal("first", row.Description);
+            Assert.Equal("alpha", row.Tags);
+        }
+
+        using var bad = Rpc(host.Pat, CallJson(2, AppConstants.McpToolBulkCreateTasks,
+            "{\"project_id\":" + host.ProjectId + ",\"task_list_id\":" + host.TaskListId
+            + ",\"tasks_json\":\"[{\\\"task_name\\\":\\\"Bulk B\\\"},{\\\"task_name\\\":\\\"Bulk C\\\",\\\"priority_id\\\":\\\"high\\\"}]\"}"));
+        var body = ExtractJson(await (await host.Client.SendAsync(bad)).Content.ReadAsStringAsync());
+        Assert.Contains(AppConstants.McpFieldInvalidMessage, body, StringComparison.Ordinal);
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.False(await db.Tasks.AnyAsync(t => t.TaskName == "Bulk B" || t.TaskName == "Bulk C"));
         }
     }
 

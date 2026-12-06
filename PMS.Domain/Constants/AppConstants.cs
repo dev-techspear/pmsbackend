@@ -171,6 +171,8 @@ public static class AppConstants
     public const int AssistantRateLimitPermits = 10;
     public const int AssistantRateLimitWindowMinutes = 1;
     public const int AssistantLlmTimeoutSeconds = 60;
+    /// <summary>Whole-request budget for one chat turn. Kept under the web app's 60 s wait so the user gets a clear answer.</summary>
+    public const int AssistantChatDeadlineSeconds = 50;
     public const int AssistantLlmMaxTokens = 1024;
     public const double AssistantLlmTemperature = 0.2;
     public const int AssistantLlmMaxAttempts = 3;
@@ -351,6 +353,10 @@ public static class AppConstants
     public const string McpUnknownFieldMessage = "Unknown or disallowed field for MCP task updates.";
     public const string McpTaskNameRequiredMessage = "A task name is required.";
     public const string McpCommentRequiredMessage = "A comment body is required.";
+    public const string McpFieldsJsonInvalidMessage = "fields_json must be a JSON object.";
+    public const string McpFieldInvalidMessage = "Invalid value for field";
+    public const string McpWriteFailedMessage = "The write could not be completed. Nothing was reported as saved; check the item and try again.";
+    public const string McpBulkStoppedFormat = "Created {0} of {1} tasks, then stopped: {2}";
     public const string McpBulkJsonInvalidMessage = "bulk_create_tasks expects a JSON array of objects with task_name.";
     public const string McpPermissionDeniedMessage = "You do not have permission for that MCP write.";
     public const string McpToolCreateMilestone = "create_milestone";

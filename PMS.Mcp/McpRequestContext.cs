@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using PMS.Application.Common.Interfaces;
 using PMS.Domain.Constants;
 
@@ -66,6 +67,18 @@ public sealed class McpRequestContext
         if (_scope.IsAdmin) return;
         if (_scope.Level(permissionId) == null)
             throw new InvalidOperationException(AppConstants.McpPermissionDeniedMessage);
+    }
+
+    /// <summary>
+    /// What a failed write tells the caller. Our own refusals (permission, limits, not found) are
+    /// InvalidOperationException with a written message and pass through; anything else is logged and replaced by a
+    /// generic line, so database or framework text never reaches an MCP client.
+    /// </summary>
+    public static string SafeError(Exception ex, Microsoft.Extensions.Logging.ILogger logger)
+    {
+        if (ex is InvalidOperationException) return ex.Message;
+        logger.LogError(ex, "MCP write failed.");
+        return AppConstants.McpWriteFailedMessage;
     }
 
     public static string Json(object? value) =>

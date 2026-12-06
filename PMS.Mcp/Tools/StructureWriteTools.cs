@@ -14,19 +14,22 @@ public sealed class StructureWriteTools
     private readonly ITaskListService _taskLists;
     private readonly ITaskService _tasks;
     private readonly IMcpWriteSafetyService _safety;
+    private readonly Microsoft.Extensions.Logging.ILogger<StructureWriteTools> _logger;
 
     public StructureWriteTools(
         McpRequestContext ctx,
         IMilestoneService milestones,
         ITaskListService taskLists,
         ITaskService tasks,
-        IMcpWriteSafetyService safety)
+        IMcpWriteSafetyService safety,
+        Microsoft.Extensions.Logging.ILogger<StructureWriteTools> logger)
     {
         _ctx = ctx;
         _milestones = milestones;
         _taskLists = taskLists;
         _tasks = tasks;
         _safety = safety;
+        _logger = logger;
     }
 
     [McpServerTool(Name = AppConstants.McpToolCreateMilestone, ReadOnly = false, Destructive = false, Idempotent = false),
@@ -161,7 +164,7 @@ public sealed class StructureWriteTools
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            return McpRequestContext.SafeError(ex, _logger);
         }
     }
 }
