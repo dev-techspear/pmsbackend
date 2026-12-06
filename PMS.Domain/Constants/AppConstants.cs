@@ -369,6 +369,41 @@ public static class AppConstants
     public const string McpToolUpdateTaskListDescription = "Update a task list.";
     public const string McpToolPlaceTask = "place_task";
     public const string McpToolPlaceTaskDescription = "Place a task on a milestone and/or task list.";
+    /// <summary>
+    /// The one table of what each MCP tool needs. null = open to any MCP user (no data). A tool missing from this table is
+    /// refused (deny by default). Admin passes every row. Writes also need the token write scope (see McpAccessFilter).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string?> McpToolPermissions = new Dictionary<string, string?>
+    {
+        [McpToolPing] = null,
+        [McpToolWhoami] = null,
+        [McpToolLookups] = null,
+        [McpToolProjects] = PermProjectView,
+        [McpToolProjectGet] = PermProjectView,
+        [McpToolProjectSummary] = PermProjectView,
+        [McpToolTasks] = PermTaskView,
+        [McpToolTaskGet] = PermTaskView,
+        [McpToolTaskLists] = PermTaskView,
+        [McpToolMyWork] = PermTaskView,
+        [McpToolMilestones] = PermMilestoneView,
+        [McpToolIssues] = PermIssueView,
+        [McpToolTimeLogs] = PermTimeView,
+        [McpToolUsers] = PermUserView,
+        [McpToolCreateTask] = PermTaskCreate,
+        [McpToolBulkCreateTasks] = PermTaskCreate,
+        [McpToolUpdateTask] = PermTaskEdit,
+        [McpToolChangeStatus] = PermTaskEdit,
+        [McpToolAssign] = PermTaskEdit,
+        [McpToolSetDates] = PermTaskEdit,
+        [McpToolSetPriority] = PermTaskEdit,
+        [McpToolAddComment] = PermTaskEdit,
+        [McpToolPlaceTask] = PermTaskEdit,
+        [McpToolCreateMilestone] = PermMilestoneCreate,
+        [McpToolUpdateMilestone] = PermMilestoneEdit,
+        [McpToolCreateTaskList] = PermTaskListCreate,
+        [McpToolUpdateTaskList] = PermTaskListEdit,
+        [McpToolWriteProbe] = null,
+    };
     public const string McpMilestoneNameRequiredMessage = "A milestone name is required.";
     public const string McpTaskListNameRequiredMessage = "A task list name is required.";
     public const string PermMilestoneEdit = "milestone-edit";
@@ -428,6 +463,7 @@ public static class AppConstants
     public const string McpTokenNotFoundMessage = "That personal access token was not found.";
     public const string McpTokenReadOnlyMessage = "This personal access token does not allow writes.";
     public const string McpUseRequiredMessage = "MCP access is not enabled for your account.";
+    public const string McpToolNotPermittedMessage = "That MCP tool is not available.";
     public const string McpTokenIdClaim = "mcp_token_id";
     public const string McpScopeClaim = "mcp_scope";
     public const string McpQuotedDataPrefix = "quoted_data:";

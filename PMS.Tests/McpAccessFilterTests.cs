@@ -66,6 +66,49 @@ public class McpAccessFilterTests
         }
     }
 
+    [Fact]
+    public async Task Permission_table_covers_exactly_the_registered_tools()
+    {
+        await using var host = await Host.CreateAsync();
+        using var list = Rpc(host.ReadOnlyPat, """{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}""");
+        using var doc = JsonDocument.Parse(ExtractJson(await (await host.Client.SendAsync(list)).Content.ReadAsStringAsync()));
+        var registered = doc.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray()
+            .Select(t => t.GetProperty("name").GetString()!).ToHashSet();
+        // write_probe is registered only when test tools are exposed; the table may list it, so compare without it.
+        var table = AppConstants.McpToolPermissions.Keys.Where(k => k != AppConstants.McpToolWriteProbe).ToHashSet();
+        registered.Remove(AppConstants.McpToolWriteProbe);
+        Assert.True(table.SetEquals(registered),
+            "missing from table: " + string.Join(",", registered.Except(table)) + "; not registered: " + string.Join(",", table.Except(registered)));
+    }
+
+    [Fact]
+    public async Task Role_without_view_permission_is_refused_a_read_tool_but_open_tools_still_work()
+    {
+        await using var host = await Host.CreateAsync();
+
+        // This role holds mcp-use but no *-view permission at all.
+        using var tasks = Rpc(host.NoViewPat, Call(AppConstants.McpToolTasks));
+        var body = ExtractJson(await (await host.Client.SendAsync(tasks)).Content.ReadAsStringAsync());
+        Assert.Contains(AppConstants.McpPermissionDeniedMessage, body, StringComparison.Ordinal);
+
+        foreach (var open in new[] { AppConstants.McpToolWhoami, AppConstants.McpToolPing })
+        {
+            using var call = Rpc(host.NoViewPat, Call(open));
+            var openBody = ExtractJson(await (await host.Client.SendAsync(call)).Content.ReadAsStringAsync());
+            Assert.DoesNotContain(AppConstants.McpPermissionDeniedMessage, openBody, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Tool_not_in_the_table_is_refused()
+    {
+        await using var host = await Host.CreateAsync();
+        using var call = Rpc(host.ReadOnlyPat, Call("not_a_registered_tool"));
+        var body = ExtractJson(await (await host.Client.SendAsync(call)).Content.ReadAsStringAsync());
+        // The SDK rejects an unknown name itself; a registered tool missing from the table is caught by the population test above.
+        Assert.Contains("\"isError\":true", body, StringComparison.Ordinal);
+    }
+
     private static string Call(string tool) =>
         "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool + "\",\"arguments\":{}}}";
 
@@ -99,6 +142,7 @@ public class McpAccessFilterTests
         public required HttpClient Client { get; init; }
         public required string ReadOnlyPat { get; init; }
         public required string NoMcpUsePat { get; init; }
+        public required string NoViewPat { get; init; }
 
         public static async Task<Host> CreateAsync()
         {
@@ -120,6 +164,7 @@ public class McpAccessFilterTests
 
             string readOnlyPat;
             string noUsePat;
+            string noViewPat;
             using (var scope = factory.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -127,17 +172,20 @@ public class McpAccessFilterTests
                 var active = await db.UserStatuses.FirstAsync(s => s.Name == "Active");
                 var withUse = new Role { Name = "McpFilterWithUse", Description = "x", Permissions = "{\"mcp-use\":true," + WriterPerms + "}" };
                 var withoutUse = new Role { Name = "McpFilterWithoutUse", Description = "x", Permissions = "{" + WriterPerms + "}" };
-                db.Roles.AddRange(withUse, withoutUse);
+                var noView = new Role { Name = "McpFilterNoView", Description = "x", Permissions = "{\"mcp-use\":true}" };
+                db.Roles.AddRange(withUse, withoutUse, noView);
                 await db.SaveChangesAsync();
                 var a = TestSupport.NewUser("readonly@mcpfilter.test", withUse.Id, active.Id, false);
                 var b = TestSupport.NewUser("nouse@mcpfilter.test", withoutUse.Id, active.Id, false);
-                db.Users.AddRange(a, b);
+                var c = TestSupport.NewUser("noview@mcpfilter.test", noView.Id, active.Id, false);
+                db.Users.AddRange(a, b, c);
                 await db.SaveChangesAsync();
                 readOnlyPat = (await pats.CreateAsync(a.Id, "ro", [AppConstants.McpScopeRead])).Token;
+                noViewPat = (await pats.CreateAsync(c.Id, "noview", [AppConstants.McpScopeRead, AppConstants.McpScopeWrite])).Token;
                 noUsePat = (await pats.CreateAsync(b.Id, "nouse", [AppConstants.McpScopeRead, AppConstants.McpScopeWrite])).Token;
             }
 
-            return new Host { Factory = factory, Client = factory.CreateClient(), ReadOnlyPat = readOnlyPat, NoMcpUsePat = noUsePat };
+            return new Host { Factory = factory, Client = factory.CreateClient(), ReadOnlyPat = readOnlyPat, NoMcpUsePat = noUsePat, NoViewPat = noViewPat };
         }
 
         public async ValueTask DisposeAsync() => await Factory.DisposeAsync();
