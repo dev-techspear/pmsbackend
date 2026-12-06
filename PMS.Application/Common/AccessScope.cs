@@ -32,14 +32,15 @@ public sealed class AccessScope : IAccessScope
         IsLoaded = true;
         IsExternal = isExternal;
         IsAdmin = string.Equals(roleName, AppConstants.RoleAdmin, StringComparison.OrdinalIgnoreCase);
+        MergeTokenPermissions(permissions);
+    }
+
+    public void MergeTokenPermissions(IEnumerable<string> permissions)
+    {
         foreach (var permission in permissions)
         {
-            var split = permission.Split(':', 2);
-            if (split.Length != 2) continue;
-            if (split[1] is AppConstants.ViewLevelAll or AppConstants.ViewLevelOwned or AppConstants.ViewLevelAssociated)
-            {
-                _levels[split[0]] = split[1];
-            }
+            if (!TryParsePermission(permission, out var id, out var level)) continue;
+            _levels[id] = level;
         }
     }
 
@@ -99,5 +100,32 @@ public sealed class AccessScope : IAccessScope
         var level = Level(permissionId);
         if (level == AppConstants.ViewLevelAll) return false;
         return level != null || IsExternal;
+    }
+
+    /// <summary>
+    /// Accepts <c>task-create:All</c>, <c>task-view:O</c>, or a bare id like <c>task-create</c> (treated as All).
+    /// </summary>
+    private static bool TryParsePermission(string permission, out string id, out string level)
+    {
+        id = "";
+        level = "";
+        if (string.IsNullOrWhiteSpace(permission)) return false;
+
+        var split = permission.Split(':', 2, StringSplitOptions.TrimEntries);
+        if (split.Length == 1)
+        {
+            id = split[0];
+            level = AppConstants.ViewLevelAll;
+            return id.Length > 0;
+        }
+
+        if (split[1] is AppConstants.ViewLevelAll or AppConstants.ViewLevelOwned or AppConstants.ViewLevelAssociated)
+        {
+            id = split[0];
+            level = split[1];
+            return id.Length > 0;
+        }
+
+        return false;
     }
 }

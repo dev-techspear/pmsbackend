@@ -31,17 +31,12 @@ public class AccessScopeFilter : IAsyncActionFilter
 
         if (!allowsAnonymous && int.TryParse(idClaim, out var userId))
         {
+            // Always load the PMS role JSON first (Roles UI). Spear ID perms overlay; they must not wipe it.
+            await _scope.LoadAsync(userId);
+
             var tokenPermissions = TokenPermissions(context.HttpContext.User);
             if (tokenPermissions is not null)
-            {
-                var roleName = context.HttpContext.User.FindFirstValue(ClaimTypes.Role);
-                var email = context.HttpContext.User.FindFirstValue(ClaimTypes.Email);
-                var external = string.Equals(context.HttpContext.User.FindFirstValue("utype"), "EXTERNAL", StringComparison.OrdinalIgnoreCase);
-                _scope.ApplyTokenPermissions(userId, email, roleName, external, tokenPermissions);
-            }
-            else
-            {
-                await _scope.LoadAsync(userId);
+                _scope.MergeTokenPermissions(tokenPermissions);
 
             // PMS-issued tokens (no "iss") from before a password reset are refused. Tokens from the Spear ID
             // hub are not PMS's to revoke.
@@ -54,7 +49,6 @@ public class AccessScopeFilter : IAsyncActionFilter
                     StatusCode = StatusCodes.Status401Unauthorized,
                 };
                 return;
-            }
             }
 
             // The audit log is readable only with audit-view (Admin always can), for internal and external users alike.

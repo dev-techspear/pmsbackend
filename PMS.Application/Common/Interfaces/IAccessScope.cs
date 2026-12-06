@@ -20,6 +20,9 @@ public interface IAccessScope
     /// <summary>Uses the Spear ID <c>perm</c> claim instead of the local role JSON. Levels stay All / O / A.</summary>
     void ApplyTokenPermissions(int userId, string? email, string? roleName, bool isExternal, IEnumerable<string> permissions);
 
+    /// <summary>Adds Spear ID <c>perm</c> grants onto an already-loaded local role without wiping Roles UI permissions.</summary>
+    void MergeTokenPermissions(IEnumerable<string> permissions);
+
     /// <summary>"All", "O" (owned), "A" (associated) or null when the role has no such permission.</summary>
     string? Level(string permissionId);
 

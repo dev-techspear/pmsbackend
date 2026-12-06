@@ -75,6 +75,32 @@ public class AccessScopeTests
         Assert.Null(scope.Level(AppConstants.PermProjectView));
     }
 
+    [Fact]
+    public async Task Role_json_task_create_survives_spear_id_token_overlay()
+    {
+        using var db = TestSupport.NewContext();
+        var (_, employee, _, active, _) = await TestSupport.SeedRolesAsync(db);
+        employee.Permissions = """{"task-view":"O","task-create":true,"assistant-use":true}""";
+        var u = TestSupport.NewUser("e@x.com", employee.Id, active.Id);
+        db.Users.Add(u); await db.SaveChangesAsync();
+
+        var scope = await ScopeFor(db, u);
+        // Spear ID claim set that omits task-create must not wipe the Roles UI grant.
+        scope.MergeTokenPermissions(["assistant-use:All", "task-view:O"]);
+        Assert.Equal(AppConstants.ViewLevelAll, scope.Level(AppConstants.PermTaskCreate));
+        Assert.Equal(AppConstants.ViewLevelOwned, scope.Level(AppConstants.PermTaskView));
+    }
+
+    [Fact]
+    public void Bare_token_permission_ids_count_as_all()
+    {
+        using var db = TestSupport.NewContext();
+        var scope = new AccessScope(db);
+        scope.ApplyTokenPermissions(9, "e@x.com", "Employee", false, ["task-create", "assistant-use:All"]);
+        Assert.Equal(AppConstants.ViewLevelAll, scope.Level(AppConstants.PermTaskCreate));
+        Assert.Equal(AppConstants.ViewLevelAll, scope.Level(AppConstants.PermAssistantUse));
+    }
+
     // ---- what a restricted user sees ----
 
     private sealed record World(ApplicationDbContext Db, AccessScope Freelancer, Project Mine, Project Other,
