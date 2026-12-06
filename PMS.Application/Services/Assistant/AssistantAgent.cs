@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PMS.Application.Common;
 using PMS.Application.DTOs.Assistant;
 using PMS.Application.DTOs.Requests;
@@ -26,19 +27,22 @@ public sealed class AssistantAgent : IAssistantAgent
     private readonly IAssistantToolRegistry _tools;
     private readonly IAssistantFlowEngine _flows;
     private readonly ILogger<AssistantAgent> _logger;
+    private readonly AssistantOptions _options;
 
     public AssistantAgent(
         ILlmClient llm,
         IAssistantHistoryService history,
         IAssistantToolRegistry tools,
         IAssistantFlowEngine flows,
-        ILogger<AssistantAgent> logger)
+        ILogger<AssistantAgent> logger,
+        IOptions<AssistantOptions> options)
     {
         _llm = llm;
         _history = history;
         _tools = tools;
         _flows = flows;
         _logger = logger;
+        _options = options.Value;
     }
 
     public async Task<AssistantChatResponse> ChatAsync(int userId, AssistantChatRequest request, CancellationToken cancellationToken = default)
@@ -65,9 +69,21 @@ public sealed class AssistantAgent : IAssistantAgent
         await EnsureDailyCapAsync(userId, cancellationToken);
         await _history.AppendAsync(userId, AppConstants.AssistantRoleUser, message, null, null, cancellationToken);
 
+        var deadlineSeconds = _options.ChatDeadlineSeconds > 0
+            ? _options.ChatDeadlineSeconds
+            : AppConstants.AssistantChatDeadlineSeconds;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(deadlineSeconds));
+
         try
         {
-            return await RunLoopAsync(userId, cancellationToken);
+            return await RunLoopAsync(userId, deadline.Token);
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Our own deadline fired (the caller is still waiting): answer clearly instead of letting the web app time out.
+            _logger.LogWarning(ex, "Assistant chat for user {UserId} exceeded its {Seconds} s deadline.", userId, deadlineSeconds);
+            throw new AssistantProviderException(AppConstants.AssistantProviderErrorMessage, ex);
         }
         catch (LlmClientException ex)
         {

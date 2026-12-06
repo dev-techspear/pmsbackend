@@ -12,6 +12,8 @@ public sealed class AssistantOptions
 
     public bool Enabled { get; set; }
 
+    public int ChatDeadlineSeconds { get; set; } = AppConstants.AssistantChatDeadlineSeconds;
+
     public NvidiaOptions Nvidia { get; set; } = new();
 
     public sealed class NvidiaOptions

@@ -80,6 +80,24 @@ public class AssistantChatTests
     }
 
     [Fact]
+    public async Task A_stalled_provider_ends_at_the_deadline_with_a_clear_error_and_keeps_the_user_message()
+    {
+        await using var host = await Host.StartAsync(chatDeadlineSeconds: 1);
+        host.Llm.HangUntilCancelled = true;
+
+        var started = DateTime.UtcNow;
+        var response = await host.PostAsync(host.Alpha, new { message = "anyone there?" });
+        var elapsed = DateTime.UtcNow - started;
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.Status);
+        Assert.Equal(AppConstants.AssistantProviderErrorMessage, response.Error.GetProperty("message").GetString());
+        Assert.True(elapsed < TimeSpan.FromSeconds(10), $"took {elapsed.TotalSeconds:F1}s; the deadline should have ended it in about 1s");
+
+        var session = await host.GetSessionAsync(host.Alpha);
+        Assert.Equal("anyone there?", session.Messages[0].GetProperty("content").GetString());
+    }
+
+    [Fact]
     public async Task A_provider_error_is_internal_error_and_still_saves_the_user_message()
     {
         await using var host = await Host.StartAsync();
@@ -180,7 +198,7 @@ public class AssistantChatTests
         public required string Beta { get; init; }
         public required int AlphaId { get; init; }
 
-        public static async Task<Host> StartAsync()
+        public static async Task<Host> StartAsync(int? chatDeadlineSeconds = null)
         {
             var llm = new FakeLlmClient();
             var dbName = Guid.NewGuid().ToString();
@@ -192,6 +210,7 @@ public class AssistantChatTests
                     ["ConnectionStrings:DefaultConnection"] = "Server=unused;Database=unused;",
                     ["Assistant:Enabled"] = "true",
                     ["Assistant:Nvidia:ApiKey"] = "from-config",
+                    ["Assistant:ChatDeadlineSeconds"] = (chatDeadlineSeconds ?? AppConstants.AssistantChatDeadlineSeconds).ToString(),
                 }));
                 builder.ConfigureServices(services =>
                 {
