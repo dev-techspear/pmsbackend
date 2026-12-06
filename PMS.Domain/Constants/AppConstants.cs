@@ -367,6 +367,16 @@ public static class AppConstants
     public const string McpTaskListNameRequiredMessage = "A task list name is required.";
     public const string PermMilestoneEdit = "milestone-edit";
     public const string PermTaskListEdit = "tasklist-edit";
+    public const string McpInternalHttpClientName = "McpInternal";
+    public const string McpDeleteRefusedMessage = "MCP internal HTTP client refuses DELETE.";
+    public static readonly string[] McpForbiddenToolNameTokens =
+    [
+        "delete", "remove", "destroy", "purge", "archive",
+    ];
+    public static readonly string[] McpForbiddenMutableFieldTokens =
+    [
+        "deleted", "archived", "removed", "is_deleted", "is_archived",
+    ];
     public static readonly string[] McpTaskMutableFields =
     [
         "task_name", "description", "status_id", "priority_id", "assignee_id",

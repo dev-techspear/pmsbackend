@@ -12,6 +12,9 @@ public static class McpHostExtensions
     {
         services.AddHttpContextAccessor();
         services.AddScoped<McpRequestContext>();
+        services.AddTransient<McpNoDeleteHttpHandler>();
+        services.AddHttpClient(AppConstants.McpInternalHttpClientName)
+            .AddHttpMessageHandler<McpNoDeleteHttpHandler>();
         services.AddMcpServer()
             .WithHttpTransport()
             .WithToolsFromAssembly(typeof(HealthTools).Assembly);
