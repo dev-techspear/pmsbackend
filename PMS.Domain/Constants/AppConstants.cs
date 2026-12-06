@@ -292,7 +292,11 @@ public static class AppConstants
     public const string AccountPendingMessage =
         "Your account is awaiting administrator approval.";
 
-    // MCP personal access tokens, audit and usage. Only a SHA-256 hash and a short prefix are stored.
+    // MCP server host and personal access tokens. Only a SHA-256 hash and a short prefix are stored.
+    public const string McpPath = "/mcp";
+    public const string McpToolPing = "ping";
+    public const string McpToolPingResult = "ok";
+    public const string McpToolPingDescription = "A harmless health check that returns ok.";
     public const string McpTokenPrefix = "pms_pat_";
     public const string McpScopeRead = "read";
     public const string McpScopeWrite = "write";

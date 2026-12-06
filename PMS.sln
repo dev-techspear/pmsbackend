@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PMS.API", "PMS.API\PMS.API.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PMS.Tests", "PMS.Tests\PMS.Tests.csproj", "{DF97D390-F542-49A5-889F-0A5EEFD9C2E1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PMS.Mcp", "PMS.Mcp\PMS.Mcp.csproj", "{4E6CB354-1E30-4439-959E-E6C782ABDD51}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -83,6 +85,18 @@ Global
 		{DF97D390-F542-49A5-889F-0A5EEFD9C2E1}.Release|x64.Build.0 = Release|Any CPU
 		{DF97D390-F542-49A5-889F-0A5EEFD9C2E1}.Release|x86.ActiveCfg = Release|Any CPU
 		{DF97D390-F542-49A5-889F-0A5EEFD9C2E1}.Release|x86.Build.0 = Release|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Debug|x64.Build.0 = Debug|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Debug|x86.Build.0 = Debug|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Release|x64.ActiveCfg = Release|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Release|x64.Build.0 = Release|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Release|x86.ActiveCfg = Release|Any CPU
+		{4E6CB354-1E30-4439-959E-E6C782ABDD51}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
