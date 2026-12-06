@@ -1,4 +1,4 @@
-namespace PMS.Domain.Constants;
+﻿namespace PMS.Domain.Constants;
 
 public static class AppConstants
 {
@@ -290,4 +290,26 @@ public static class AppConstants
         "Registration received. An administrator must approve your account before you can sign in.";
     public const string AccountPendingMessage =
         "Your account is awaiting administrator approval.";
+
+    // MCP server host (SC004). Limits shared with later token/write tasks live here too.
+    public const string McpPath = "/mcp";
+    public const string McpToolPing = "ping";
+    public const string McpToolPingResult = "ok";
+    public const string McpToolPingDescription = "A harmless health check that returns ok.";
+    public const string McpTokenPrefix = "pms_pat_";
+    public const string McpScopeRead = "read";
+    public const string McpScopeWrite = "write";
+    public const int McpTokenHashLength = 64;
+    public const int McpTokenVisiblePrefixLength = 12;
+    public const int McpTokenNameMaxLength = 100;
+    public const int McpTokenScopesMaxLength = 32;
+    public const int McpTokenLifetimeDays = 90;
+    public const int McpTokensPerUserLimit = 10;
+    public const int McpAuditToolMaxLength = 80;
+    public const int McpAuditOutcomeMaxLength = 40;
+    public const int McpAuditRetentionDays = 90;
+    public const int McpDailyWriteCap = 200;
+    public const int McpMaxItemsPerCall = 50;
+    public const int McpDefaultPageSize = 25;
+    public const int McpMaxPageSize = 100;
 }

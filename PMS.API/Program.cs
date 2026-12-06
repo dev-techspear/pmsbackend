@@ -1,3 +1,4 @@
+﻿using PMS.Mcp;
 using System.Text;
 using System.Threading.RateLimiting;
 using System.Text.Json;
@@ -20,6 +21,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddSingleton<PMS.API.Hubs.ChatConnectionRegistry>();
 builder.Services.AddSingleton<PMS.Application.Common.Interfaces.IChatAccessSync, PMS.API.Hubs.ChatAccessSync>();
 builder.Services.AddApplicationServices();
+builder.Services.AddPmsMcpServer();
 // Forgot-password e-mail goes through the Techspear Mail Service (see MailService:* settings).
 builder.Services.AddHttpClient<PMS.Application.Common.Interfaces.IMailSender, PMS.Infrastructure.Services.TechspearMailClient>();
 builder.Services.AddSingleton(new PMS.Application.Common.PasswordResetSettings(
@@ -322,6 +324,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapPmsMcp().RequireAuthorization();
 app.MapHub<PMS.API.Hubs.ChatHub>("/hubs/chat");
 
 // Apply any pending EF Core migrations and seed reference/lookup data
