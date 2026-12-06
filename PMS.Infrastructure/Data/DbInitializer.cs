@@ -64,7 +64,7 @@ public static class DbInitializer
          "team-view":true,"team-create":true,"team-edit":true,"team-delete":true,
          "report-view":true,"report-export":true,
          "settings-view":true,"settings-edit":true,"role-manage":true,"automation-manage":true,
-         "audit-view":true,"assistant-use":true}
+         "audit-view":true,"assistant-use":true,"mcp-use":true}
         """;
 
         // "Freelancer" is the restricted role for external (email + password) users: empty permission set.
@@ -94,6 +94,10 @@ public static class DbInitializer
             else if (roleName == "Admin" && !role.Permissions.Contains("\"assistant-use\""))
             {
                 role.Permissions = role.Permissions.TrimEnd().TrimEnd('}').TrimEnd() + ",\"assistant-use\":true}";
+            }
+            else if (roleName == "Admin" && !role.Permissions.Contains("\"mcp-use\""))
+            {
+                role.Permissions = role.Permissions.TrimEnd().TrimEnd('}').TrimEnd() + ",\"mcp-use\":true}";
             }
         }
     }

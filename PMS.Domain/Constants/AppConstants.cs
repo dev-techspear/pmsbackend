@@ -51,6 +51,7 @@ public static class AppConstants
     public const string PermAutomationManage = "automation-manage";
     public const string PermAuditView = "audit-view";
     public const string PermAssistantUse = "assistant-use";
+    public const string PermMcpUse = "mcp-use";
 
     // Project chat
     public const int ChatMaxBodyLength = 4000;
