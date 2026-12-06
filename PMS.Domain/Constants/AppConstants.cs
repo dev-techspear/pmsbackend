@@ -400,8 +400,8 @@ public static class AppConstants
         [McpToolPlaceTask] = PermTaskEdit,
         [McpToolCreateMilestone] = PermMilestoneCreate,
         [McpToolUpdateMilestone] = PermMilestoneEdit,
-        [McpToolCreateTaskList] = PermTaskListCreate,
-        [McpToolUpdateTaskList] = PermTaskListEdit,
+        [McpToolCreateTaskList] = PermTaskCreate,
+        [McpToolUpdateTaskList] = PermTaskEdit,
         [McpToolWriteProbe] = null,
     };
     public const string McpMilestoneNameRequiredMessage = "A milestone name is required.";
