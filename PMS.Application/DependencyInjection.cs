@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<IPersonalAccessTokenService, PersonalAccessTokenService>();
         services.AddScoped<IMcpWriteSafetyService, McpWriteSafetyService>();
+        services.AddScoped<IMcpAuditService, McpAuditService>();
         services.AddScoped<IProjectNoteService, ProjectNoteService>();
         services.AddScoped<IProjectGroupService, ProjectGroupService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();

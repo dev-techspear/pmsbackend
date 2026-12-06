@@ -332,6 +332,7 @@ app.UseAuthorization();
 
 // After authentication so the chat limiter can partition by user.
 app.UseRateLimiter();
+app.UseMiddleware<PMS.API.Middleware.McpAuditMiddleware>();
 
 app.MapControllers();
 app.MapPmsMcp().RequireAuthorization();

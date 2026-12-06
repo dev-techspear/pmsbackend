@@ -203,6 +203,10 @@ public static class ExternalPermissionMap
         if (controller.Equals("Audit", StringComparison.OrdinalIgnoreCase))
             return isRead ? AppConstants.PermAuditView : null;
 
+        // MCP audit log: read-only, needs audit-view.
+        if (controller.Equals("McpAudit", StringComparison.OrdinalIgnoreCase))
+            return isRead ? AppConstants.PermAuditView : null;
+
         // Assistant: every call needs assistant-use. Off unless a role is given it (Admin is seeded with it).
         if (controller.Equals("Assistant", StringComparison.OrdinalIgnoreCase))
             return AppConstants.PermAssistantUse;
