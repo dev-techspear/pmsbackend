@@ -1,6 +1,7 @@
 ﻿<#
 .SYNOPSIS
-  End-to-end assistant smoke against a running local API (FakeLlm Development).
+  End-to-end assistant smoke against a running local API (real NVIDIA config).
+  Chat “Create a task” requires a valid Assistant:Nvidia:ApiKey. Form submit/confirm do not.
 
 .PARAMETER BaseUrl
   API root including /api/v1 (default http://localhost:8000/api/v1).
