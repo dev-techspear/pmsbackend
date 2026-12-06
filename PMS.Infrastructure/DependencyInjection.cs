@@ -30,31 +30,21 @@ public static class DependencyInjection
         services.AddSingleton<ILlmClock, SystemLlmClock>();
         services.AddSingleton<ILlmRetryDelay, LlmRetryDelay>();
         services.AddSingleton<LlmCircuitBreaker>();
-
-        var assistant = configuration.GetSection(AssistantOptions.SectionName).Get<AssistantOptions>()
-            ?? new AssistantOptions();
-        if (assistant.UseFakeLlm)
-        {
-            services.AddSingleton<ILlmClient, LocalFakeLlmClient>();
-        }
-        else
-        {
-            services.AddHttpClient<ILlmClient, NvidiaLlmClient>((sp, client) =>
+        services.AddHttpClient<ILlmClient, NvidiaLlmClient>((sp, client) =>
+            {
+                var nvidia = sp.GetRequiredService<IOptions<AssistantOptions>>().Value.Nvidia;
+                if (Uri.TryCreate(nvidia.BaseUrl, UriKind.Absolute, out var baseUri))
                 {
-                    var nvidia = sp.GetRequiredService<IOptions<AssistantOptions>>().Value.Nvidia;
-                    if (Uri.TryCreate(nvidia.BaseUrl, UriKind.Absolute, out var baseUri))
-                    {
-                        var text = baseUri.ToString().EndsWith('/') ? baseUri.ToString() : baseUri + "/";
-                        client.BaseAddress = new Uri(text);
-                    }
+                    var text = baseUri.ToString().EndsWith('/') ? baseUri.ToString() : baseUri + "/";
+                    client.BaseAddress = new Uri(text);
+                }
 
-                    var seconds = nvidia.TimeoutSeconds > 0
-                        ? nvidia.TimeoutSeconds
-                        : AppConstants.AssistantLlmTimeoutSeconds;
-                    client.Timeout = TimeSpan.FromSeconds(seconds);
-                })
-                .RemoveAllLoggers();
-        }
+                var seconds = nvidia.TimeoutSeconds > 0
+                    ? nvidia.TimeoutSeconds
+                    : AppConstants.AssistantLlmTimeoutSeconds;
+                client.Timeout = TimeSpan.FromSeconds(seconds);
+            })
+            .RemoveAllLoggers();
 
         return services;
     }
