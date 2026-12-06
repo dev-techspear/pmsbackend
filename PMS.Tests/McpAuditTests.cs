@@ -51,6 +51,23 @@ public class McpAuditTests
         Assert.Contains(AppConstants.McpRedactedPlaceholder, row.ArgumentsRedacted ?? "", StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_refused_call_is_audited_as_denied_not_ok()
+    {
+        await using var host = await Host.CreateAsync();
+        // The audit role holds no user-view, so the filter refuses `users` (the HTTP status is still 200).
+        using var call = Rpc(host.Pat,
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + AppConstants.McpToolUsers + "\",\"arguments\":{}}}");
+        var res = await host.Client.SendAsync(call);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+
+        using var scope = host.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var row = await db.McpAuditLogs.OrderByDescending(a => a.Id).FirstAsync();
+        Assert.Equal(AppConstants.McpToolUsers, row.ToolName);
+        Assert.Equal(AppConstants.McpAuditOutcomeDenied, row.Outcome);
+    }
+
     private static HttpRequestMessage Rpc(string bearer, string json)
     {
         var req = new HttpRequestMessage(HttpMethod.Post, AppConstants.McpPath)

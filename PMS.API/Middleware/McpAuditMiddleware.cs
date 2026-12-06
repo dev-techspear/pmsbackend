@@ -52,9 +52,12 @@ public sealed class McpAuditMiddleware
             var userClaim = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (int.TryParse(tokenClaim, out var tokenId) && int.TryParse(userClaim, out var userId) && tool != null)
             {
-                var outcome = error != null || context.Response.StatusCode >= 400
-                    ? AppConstants.McpAuditOutcomeError
-                    : AppConstants.McpAuditOutcomeOk;
+                var refused = context.Items.ContainsKey(AppConstants.McpRefusedItemKey);
+                var outcome = refused
+                    ? AppConstants.McpAuditOutcomeDenied
+                    : error != null || context.Response.StatusCode >= 400
+                        ? AppConstants.McpAuditOutcomeError
+                        : AppConstants.McpAuditOutcomeOk;
                 var redacted = audit.RedactArguments(argsJson);
                 try
                 {

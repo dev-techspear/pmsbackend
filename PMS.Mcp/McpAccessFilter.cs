@@ -19,7 +19,10 @@ public static class McpAccessFilter
         async (context, cancellationToken) =>
         {
             var refusal = await CheckAsync(context, cancellationToken);
-            return refusal ?? await next(context, cancellationToken);
+            if (refusal == null) return await next(context, cancellationToken);
+            // The HTTP response is still 200, so tell the audit middleware this call was refused.
+            context.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.Items[AppConstants.McpRefusedItemKey] = true;
+            return refusal;
         };
 
     private static async ValueTask<CallToolResult?> CheckAsync(

@@ -449,6 +449,8 @@ public static class AppConstants
     public const string McpAuditOutcomeOk = "ok";
     public const string McpAuditOutcomeError = "error";
     public const string McpAuditOutcomeOther = "other";
+    public const string McpAuditOutcomeDenied = "denied";
+    public const string McpRefusedItemKey = "mcp.refused";
     public static readonly string[] McpAuditSecretKeyTokens =
     [
         "token", "password", "secret", "authorization", "bearer", "pat", "apikey", "api_key",
