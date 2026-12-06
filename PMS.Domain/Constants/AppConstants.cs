@@ -349,6 +349,16 @@ public static class AppConstants
     public const string McpCommentRequiredMessage = "A comment body is required.";
     public const string McpBulkJsonInvalidMessage = "bulk_create_tasks expects a JSON array of objects with task_name.";
     public const string McpPermissionDeniedMessage = "You do not have permission for that MCP write.";
+    public const string McpInternalHttpClientName = "McpInternal";
+    public const string McpDeleteRefusedMessage = "MCP internal HTTP client refuses DELETE.";
+    public static readonly string[] McpForbiddenToolNameTokens =
+    [
+        "delete", "remove", "destroy", "purge", "archive",
+    ];
+    public static readonly string[] McpForbiddenMutableFieldTokens =
+    [
+        "deleted", "archived", "removed", "is_deleted", "is_archived",
+    ];
     public static readonly string[] McpTaskMutableFields =
     [
         "task_name", "description", "status_id", "priority_id", "assignee_id",
