@@ -21,6 +21,7 @@ public class McpNoDeleteTests
 {
     /// <summary>
     /// Human-reviewed tool list snapshot for SC005 (update when tools change).
+    /// Reviewed 6 Dec 2026: added create/update milestone, create/update task list and place_task; none can delete, remove, archive or purge.
     /// </summary>
     public static readonly string[] ReviewedToolSnapshot =
     [
@@ -28,12 +29,15 @@ public class McpNoDeleteTests
         AppConstants.McpToolAssign,
         AppConstants.McpToolBulkCreateTasks,
         AppConstants.McpToolChangeStatus,
+        AppConstants.McpToolCreateMilestone,
         AppConstants.McpToolCreateTask,
+        AppConstants.McpToolCreateTaskList,
         AppConstants.McpToolIssues,
         AppConstants.McpToolLookups,
         AppConstants.McpToolMilestones,
         AppConstants.McpToolMyWork,
         AppConstants.McpToolPing,
+        AppConstants.McpToolPlaceTask,
         AppConstants.McpToolProjectGet,
         AppConstants.McpToolProjectSummary,
         AppConstants.McpToolProjects,
@@ -43,7 +47,9 @@ public class McpNoDeleteTests
         AppConstants.McpToolTaskLists,
         AppConstants.McpToolTasks,
         AppConstants.McpToolTimeLogs,
+        AppConstants.McpToolUpdateMilestone,
         AppConstants.McpToolUpdateTask,
+        AppConstants.McpToolUpdateTaskList,
         AppConstants.McpToolUsers,
         AppConstants.McpToolWhoami,
         AppConstants.McpToolWriteProbe,
