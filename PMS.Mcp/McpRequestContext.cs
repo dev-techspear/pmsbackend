@@ -61,5 +61,12 @@ public sealed class McpRequestContext
         return size;
     }
 
+    public void EnsurePermission(string permissionId)
+    {
+        if (_scope.IsAdmin) return;
+        if (_scope.Level(permissionId) == null)
+            throw new InvalidOperationException(AppConstants.McpPermissionDeniedMessage);
+    }
+
     public static string Json(object? value) => JsonSerializer.Serialize(value, JsonOptions);
 }

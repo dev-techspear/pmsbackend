@@ -21,6 +21,11 @@ public class McpReadToolsTests
 {
     private static readonly string[] ExpectedTools =
     [
+        AppConstants.McpToolAddComment,
+        AppConstants.McpToolAssign,
+        AppConstants.McpToolBulkCreateTasks,
+        AppConstants.McpToolChangeStatus,
+        AppConstants.McpToolCreateTask,
         AppConstants.McpToolIssues,
         AppConstants.McpToolLookups,
         AppConstants.McpToolMilestones,
@@ -29,10 +34,13 @@ public class McpReadToolsTests
         AppConstants.McpToolProjectGet,
         AppConstants.McpToolProjectSummary,
         AppConstants.McpToolProjects,
+        AppConstants.McpToolSetDates,
+        AppConstants.McpToolSetPriority,
         AppConstants.McpToolTaskGet,
         AppConstants.McpToolTaskLists,
         AppConstants.McpToolTasks,
         AppConstants.McpToolTimeLogs,
+        AppConstants.McpToolUpdateTask,
         AppConstants.McpToolUsers,
         AppConstants.McpToolWhoami,
         AppConstants.McpToolWriteProbe,

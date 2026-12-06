@@ -40,6 +40,7 @@ public static class AppConstants
     public const string PermProjectDelete = "proj-delete";
     public const string PermTaskView = "task-view";
     public const string PermTaskCreate = "task-create";
+    public const string PermTaskEdit = "task-edit";
     public const string PermTaskListCreate = "tasklist-create";
     public const string PermIssueView = "issue-view";
     public const string PermIssueCreate = "issue-create";
@@ -327,6 +328,33 @@ public static class AppConstants
     public const string McpPageSizeRefusedMessage = "That page size is above the allowed maximum.";
     public const string McpToolWriteProbe = "write_probe";
     public const string McpToolWriteProbeDescription = "A capped write probe used to exercise dry_run, idempotency and the daily write cap.";
+    public const string McpToolCreateTask = "create_task";
+    public const string McpToolCreateTaskDescription = "Create one task.";
+    public const string McpToolUpdateTask = "update_task";
+    public const string McpToolUpdateTaskDescription = "Update allowlisted fields on a task.";
+    public const string McpToolChangeStatus = "change_status";
+    public const string McpToolChangeStatusDescription = "Change a task status.";
+    public const string McpToolAssign = "assign";
+    public const string McpToolAssignDescription = "Assign a task to a user.";
+    public const string McpToolSetDates = "set_dates";
+    public const string McpToolSetDatesDescription = "Set a task start and due dates.";
+    public const string McpToolSetPriority = "set_priority";
+    public const string McpToolSetPriorityDescription = "Set a task priority.";
+    public const string McpToolAddComment = "add_comment";
+    public const string McpToolAddCommentDescription = "Append a comment to the task description.";
+    public const string McpToolBulkCreateTasks = "bulk_create_tasks";
+    public const string McpToolBulkCreateTasksDescription = "Create several tasks in one capped call.";
+    public const string McpUnknownFieldMessage = "Unknown or disallowed field for MCP task updates.";
+    public const string McpTaskNameRequiredMessage = "A task name is required.";
+    public const string McpCommentRequiredMessage = "A comment body is required.";
+    public const string McpBulkJsonInvalidMessage = "bulk_create_tasks expects a JSON array of objects with task_name.";
+    public const string McpPermissionDeniedMessage = "You do not have permission for that MCP write.";
+    public static readonly string[] McpTaskMutableFields =
+    [
+        "task_name", "description", "status_id", "priority_id", "assignee_id",
+        "task_list_id", "milestone_id", "start_date", "due_date", "tags",
+        "estimated_hours", "billing_type",
+    ];
     public const string McpDailyWriteCapMessage = "The daily write cap for this token has been reached.";
     public const string McpMaxItemsRefusedMessage = "That many items in one call is above the allowed maximum.";
     public const string McpIdempotencyKeyInvalidMessage = "The idempotency key is required to be short enough to store.";
