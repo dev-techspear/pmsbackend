@@ -349,6 +349,20 @@ public static class AppConstants
     public const string McpCommentRequiredMessage = "A comment body is required.";
     public const string McpBulkJsonInvalidMessage = "bulk_create_tasks expects a JSON array of objects with task_name.";
     public const string McpPermissionDeniedMessage = "You do not have permission for that MCP write.";
+    public const string McpToolCreateMilestone = "create_milestone";
+    public const string McpToolCreateMilestoneDescription = "Create a milestone.";
+    public const string McpToolUpdateMilestone = "update_milestone";
+    public const string McpToolUpdateMilestoneDescription = "Update a milestone.";
+    public const string McpToolCreateTaskList = "create_task_list";
+    public const string McpToolCreateTaskListDescription = "Create a task list.";
+    public const string McpToolUpdateTaskList = "update_task_list";
+    public const string McpToolUpdateTaskListDescription = "Update a task list.";
+    public const string McpToolPlaceTask = "place_task";
+    public const string McpToolPlaceTaskDescription = "Place a task on a milestone and/or task list.";
+    public const string McpMilestoneNameRequiredMessage = "A milestone name is required.";
+    public const string McpTaskListNameRequiredMessage = "A task list name is required.";
+    public const string PermMilestoneEdit = "milestone-edit";
+    public const string PermTaskListEdit = "tasklist-edit";
     public static readonly string[] McpTaskMutableFields =
     [
         "task_name", "description", "status_id", "priority_id", "assignee_id",
