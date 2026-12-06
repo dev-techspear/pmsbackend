@@ -19,12 +19,16 @@ public class PersonalAccessTokenService : BaseService<PersonalAccessTokenService
         _context = context;
     }
 
-    public async Task<PersonalAccessTokenCreatedDto> CreateAsync(int userId, string name, IReadOnlyList<string> scopes, CancellationToken cancellationToken = default)
+    public async Task<PersonalAccessTokenCreatedDto> CreateAsync(int userId, string name, IReadOnlyList<string> scopes, int? expiresInDays = null, CancellationToken cancellationToken = default)
     {
         return await ExecuteAsync(async () =>
         {
             if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > AppConstants.McpTokenNameMaxLength)
                 throw new InvalidOperationException(AppConstants.McpTokenNameInvalidMessage);
+
+            var lifetimeDays = expiresInDays ?? AppConstants.McpTokenLifetimeDays;
+            if (!AppConstants.McpTokenLifetimeOptionsDays.Contains(lifetimeDays))
+                throw new InvalidOperationException(AppConstants.McpTokenLifetimeInvalidMessage);
 
             var normalized = NormalizeScopes(scopes);
 
@@ -44,7 +48,7 @@ public class PersonalAccessTokenService : BaseService<PersonalAccessTokenService
                 Name = name.Trim(),
                 Scopes = string.Join(",", normalized),
                 CreatedAt = now,
-                ExpiresAt = now.AddDays(AppConstants.McpTokenLifetimeDays),
+                ExpiresAt = now.AddDays(lifetimeDays),
             };
             _context.PersonalAccessTokens.Add(entity);
             await _context.SaveChangesAsync(cancellationToken);

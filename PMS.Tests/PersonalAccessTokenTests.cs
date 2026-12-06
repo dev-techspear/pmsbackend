@@ -134,6 +134,53 @@ public class PersonalAccessTokenTests
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }
 
+    [Fact]
+    public async Task Expires_in_days_allowlist_is_enforced_and_applied()
+    {
+        await using var host = await Host.CreateAsync();
+        var client = host.Factory.CreateClient();
+
+        using (var bad = new HttpRequestMessage(HttpMethod.Post, "/api/v1/mcp/tokens"))
+        {
+            bad.Headers.Authorization = new AuthenticationHeaderValue("Bearer", host.AlphaJwt);
+            bad.Content = JsonContent.Create(new { name = "bad-life", scopes = new[] { "read" }, expires_in_days = 7 });
+            var res = await client.SendAsync(bad);
+            Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+            Assert.Contains(AppConstants.McpTokenLifetimeInvalidMessage, await res.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        foreach (var days in AppConstants.McpTokenLifetimeOptionsDays)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/mcp/tokens");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", host.AlphaJwt);
+            req.Content = JsonContent.Create(new { name = "life-" + days, scopes = new[] { "read" }, expires_in_days = days });
+            var res = await client.SendAsync(req);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+            var data = doc.RootElement.GetProperty("data");
+            var created = data.GetProperty("created_at").GetDateTime();
+            var expires = data.GetProperty("expires_at").GetDateTime();
+            Assert.Equal(days, (int)Math.Round((expires - created).TotalDays));
+        }
+    }
+
+    [Fact]
+    public async Task Create_without_scopes_defaults_to_read_only_never_write()
+    {
+        await using var host = await Host.CreateAsync();
+        var client = host.Factory.CreateClient();
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/mcp/tokens");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", host.AlphaJwt);
+        req.Content = JsonContent.Create(new { name = "no-scopes" });
+        var res = await client.SendAsync(req);
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+        var scopes = doc.RootElement.GetProperty("data").GetProperty("scopes")
+            .EnumerateArray().Select(x => x.GetString()).ToArray();
+        Assert.Equal(new[] { AppConstants.McpScopeRead }, scopes);
+    }
+
     private sealed class Host : IAsyncDisposable
     {
         public required WebApplicationFactory<Program> Factory { get; init; }

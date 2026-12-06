@@ -23,7 +23,7 @@ public class McpTokensController : BaseController
         return OkResult(await _tokens.ListAsync(userId, cancellationToken));
     }
 
-    public sealed record CreateBody(string? Name, string[]? Scopes);
+    public sealed record CreateBody(string? Name, string[]? Scopes, int? ExpiresInDays);
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateBody body, CancellationToken cancellationToken)
@@ -31,7 +31,10 @@ public class McpTokensController : BaseController
         try
         {
             var userId = int.Parse(CurrentUserId);
-            var created = await _tokens.CreateAsync(userId, body.Name ?? "", body.Scopes ?? [], cancellationToken);
+            var scopes = body.Scopes is { Length: > 0 }
+                ? body.Scopes
+                : [AppConstants.McpScopeRead]; // read-only unless the caller asks for write
+            var created = await _tokens.CreateAsync(userId, body.Name ?? "", scopes, body.ExpiresInDays, cancellationToken);
             return CreatedResult(created);
         }
         catch (InvalidOperationException ex)

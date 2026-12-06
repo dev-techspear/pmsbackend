@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using PMS.Domain.Entities;
 
@@ -62,6 +63,7 @@ public static class DbInitializer
          "time-view":true,"time-create":true,"time-edit":true,"time-delete":true,"timesheet-approve":true,
          "user-view":true,"user-create":true,"user-edit":true,"user-delete":true,
          "team-view":true,"team-create":true,"team-edit":true,"team-delete":true,
+         "chat-view":true,"chat-post":true,
          "report-view":true,"report-export":true,
          "settings-view":true,"settings-edit":true,"role-manage":true,"automation-manage":true,
          "audit-view":true,"assistant-use":true,"mcp-use":true}
@@ -82,24 +84,40 @@ public static class DbInitializer
                     Permissions = roleName == "Admin" ? adminPermissions : "{}"
                 });
             }
-            else if (roleName == "Admin" && (role.Permissions == "{}" || string.IsNullOrWhiteSpace(role.Permissions)))
+            else if (roleName == "Admin")
             {
-                role.Permissions = adminPermissions;
-            }
-            else if (roleName == "Admin" && !role.Permissions.Contains("\"audit-view\""))
-            {
-                // Admin gained a new permission: tick it on an existing Admin role without touching the rest.
-                role.Permissions = role.Permissions.TrimEnd().TrimEnd('}').TrimEnd() + ",\"audit-view\":true}";
-            }
-            else if (roleName == "Admin" && !role.Permissions.Contains("\"assistant-use\""))
-            {
-                role.Permissions = role.Permissions.TrimEnd().TrimEnd('}').TrimEnd() + ",\"assistant-use\":true}";
-            }
-            else if (roleName == "Admin" && !role.Permissions.Contains("\"mcp-use\""))
-            {
-                role.Permissions = role.Permissions.TrimEnd().TrimEnd('}').TrimEnd() + ",\"mcp-use\":true}";
+                // Admin always holds the full set (access itself comes from the role name, but the
+                // stored JSON is what the role screens display). Force every id on, keep any extras.
+                role.Permissions = MergeAdminPermissions(role.Permissions, adminPermissions);
             }
         }
+    }
+
+    /// <summary>
+    /// Returns <paramref name="existing"/> with every permission id in <paramref name="full"/> set to true.
+    /// Unreadable or empty JSON is replaced by the full set. Public so a test can check the whole population.
+    /// </summary>
+    public static string MergeAdminPermissions(string? existing, string full)
+    {
+        var fullIds = JsonSerializer.Deserialize<Dictionary<string, bool>>(full)!;
+        Dictionary<string, JsonElement> merged;
+        try
+        {
+            merged = string.IsNullOrWhiteSpace(existing)
+                ? new()
+                : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(existing) ?? new();
+        }
+        catch (JsonException)
+        {
+            merged = new();
+        }
+
+        var trueElement = JsonSerializer.SerializeToElement(true);
+        foreach (var id in fullIds.Keys)
+        {
+            merged[id] = trueElement;
+        }
+        return JsonSerializer.Serialize(merged);
     }
 
     private static async System.Threading.Tasks.Task SeedMasterLookupsAsync(ApplicationDbContext context)

@@ -398,6 +398,8 @@ public static class AppConstants
     public const int McpTokenNameMaxLength = 100;
     public const int McpTokenScopesMaxLength = 32;
     public const int McpTokenLifetimeDays = 90;
+    public static readonly int[] McpTokenLifetimeOptionsDays = [30, 90, 180, 365];
+    public const string McpTokenLifetimeInvalidMessage = "Choose a token lifetime of 30, 90, 180, or 365 days.";
     public const int McpTokensPerUserLimit = 10;
     public const int McpAuditToolMaxLength = 80;
     public const int McpAuditOutcomeMaxLength = 40;
