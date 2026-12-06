@@ -68,5 +68,6 @@ public sealed class McpRequestContext
             throw new InvalidOperationException(AppConstants.McpPermissionDeniedMessage);
     }
 
-    public static string Json(object? value) => JsonSerializer.Serialize(value, JsonOptions);
+    public static string Json(object? value) =>
+        McpDataSafety.WrapJson(JsonSerializer.Serialize(value, JsonOptions));
 }
