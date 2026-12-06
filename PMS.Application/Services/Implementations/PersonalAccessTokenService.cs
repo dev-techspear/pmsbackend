@@ -26,11 +26,20 @@ public class PersonalAccessTokenService : BaseService<PersonalAccessTokenService
             if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > AppConstants.McpTokenNameMaxLength)
                 throw new InvalidOperationException(AppConstants.McpTokenNameInvalidMessage);
 
-            var lifetimeDays = expiresInDays ?? AppConstants.McpTokenLifetimeDays;
+            var normalized = NormalizeScopes(scopes);
+
+            // Non-admin write tokens are short-lived; Admin keeps the full lifetime options.
+            var roleName = await _context.Users.Where(u => u.Id == userId)
+                .Select(u => u.Role != null ? u.Role.Name : null).FirstOrDefaultAsync(cancellationToken);
+            var isAdmin = string.Equals(roleName, AppConstants.RoleAdmin, StringComparison.OrdinalIgnoreCase);
+            var restrictedWrite = !isAdmin && normalized.Contains(AppConstants.McpScopeWrite);
+
+            var lifetimeDays = expiresInDays
+                ?? (restrictedWrite ? AppConstants.McpNonAdminWriteMaxLifetimeDays : AppConstants.McpTokenLifetimeDays);
             if (!AppConstants.McpTokenLifetimeOptionsDays.Contains(lifetimeDays))
                 throw new InvalidOperationException(AppConstants.McpTokenLifetimeInvalidMessage);
-
-            var normalized = NormalizeScopes(scopes);
+            if (restrictedWrite && lifetimeDays > AppConstants.McpNonAdminWriteMaxLifetimeDays)
+                throw new InvalidOperationException(AppConstants.McpNonAdminWriteLifetimeMessage);
 
             var activeCount = await _context.PersonalAccessTokens
                 .CountAsync(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow, cancellationToken);

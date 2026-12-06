@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PMS.Application.Common.Interfaces;
 using PMS.Application.Services.Interfaces;
+using PMS.Mcp;
 using PMS.Domain.Constants;
 
 namespace PMS.API.Controllers;
@@ -13,8 +15,17 @@ namespace PMS.API.Controllers;
 public class McpTokensController : BaseController
 {
     private readonly IPersonalAccessTokenService _tokens;
+    private readonly IAccessScope _scope;
 
-    public McpTokensController(IPersonalAccessTokenService tokens) => _tokens = tokens;
+    public McpTokensController(IPersonalAccessTokenService tokens, IAccessScope scope)
+    {
+        _tokens = tokens;
+        _scope = scope;
+    }
+
+    /// <summary>The MCP tools the signed-in user's role allows (the same rule the /mcp endpoint enforces).</summary>
+    [HttpGet("/api/v1/mcp/tools")]
+    public IActionResult Tools() => OkResult(new { tools = McpToolAccess.AllowedTools(_scope) });
 
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken cancellationToken)

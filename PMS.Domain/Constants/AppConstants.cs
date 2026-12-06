@@ -442,6 +442,9 @@ public static class AppConstants
     public static readonly int[] McpTokenLifetimeOptionsDays = [30, 90, 180, 365];
     public const string McpTokenLifetimeInvalidMessage = "Choose a token lifetime of 30, 90, 180, or 365 days.";
     public const int McpTokensPerUserLimit = 10;
+    /// <summary>A write token for a non-admin user lives at most this long (it is also their default).</summary>
+    public const int McpNonAdminWriteMaxLifetimeDays = 30;
+    public const string McpNonAdminWriteLifetimeMessage = "A write token for your role can last at most 30 days.";
     public const int McpAuditToolMaxLength = 80;
     public const int McpAuditOutcomeMaxLength = 40;
     public const int McpAuditRetentionDays = 90;

@@ -45,12 +45,12 @@ public static class McpAccessFilter
             if (!readOnly && !canWrite) return Refuse(AppConstants.McpTokenReadOnlyMessage);
         }
 
-        // Deny by default: a tool not in the table is refused, whoever is calling.
         var toolName = context.Params?.Name ?? string.Empty;
-        if (!AppConstants.McpToolPermissions.TryGetValue(toolName, out var required))
-            return Refuse(AppConstants.McpToolNotPermittedMessage);
-        if (required != null && !scope.IsAdmin && scope.Level(required) == null)
-            return Refuse(AppConstants.McpPermissionDeniedMessage);
+        switch (McpToolAccess.Decide(scope, toolName))
+        {
+            case McpToolAccess.Decision.UnknownTool: return Refuse(AppConstants.McpToolNotPermittedMessage);
+            case McpToolAccess.Decision.Denied: return Refuse(AppConstants.McpPermissionDeniedMessage);
+        }
 
         return null;
     }
