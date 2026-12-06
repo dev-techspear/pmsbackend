@@ -44,6 +44,19 @@ public record ProjectResponse(
     DateTime? UpdatedAt
 );
 
+// One bar on the dashboard timeline: the project's task date range and progress.
+public record ProjectTimelineItemDto(
+    int ProjectId,
+    string PublicId,
+    string ProjectName,
+    string ProjectType,
+    DateTime? StartDate,
+    DateTime? EndDate,
+    int TaskCount,
+    int CompletedTaskCount,
+    decimal EstimatedHours
+);
+
 public record ProjectListResponseDto(
     int Total,
     IEnumerable<ProjectResponse> Items

@@ -7,6 +7,7 @@ public interface IProjectService
 {
     System.Threading.Tasks.Task<ProjectResponse> CreateProjectAsync(CreateProjectRequest request, string actorId);
     System.Threading.Tasks.Task<ProjectListResponseDto> GetProjectsAsync(int skip, int limit, string? search, int? statusId, bool? isArchived);
+    System.Threading.Tasks.Task<IEnumerable<ProjectTimelineItemDto>> GetTimelineAsync(string? projectType);
     System.Threading.Tasks.Task<IEnumerable<ProjectResponse>> SearchProjectsAsync(string query, int limit);
     System.Threading.Tasks.Task<ProjectResponse?> GetProjectByIdAsync(int projectId);
     System.Threading.Tasks.Task<bool> ProjectNameExistsAsync(string projectName, int? excludeProjectId = null);

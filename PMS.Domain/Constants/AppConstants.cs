@@ -125,6 +125,10 @@ public static class AppConstants
     public const int ChatRateLimitPermits = 30;
     public const int ChatRateLimitWindowMinutes = 1;
 
+    public const string ProjectTypeInternal = "Internal";
+    public const string ProjectTypeExternal = "External";
+    public const int TimelineMaxProjects = 200;
+
     public const string InvalidCredentialsMessage = "Invalid email or password.";
     public const string RegistrationReceivedMessage =
         "Registration received. An administrator must approve your account before you can sign in.";
