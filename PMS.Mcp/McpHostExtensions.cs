@@ -29,6 +29,7 @@ public static class McpHostExtensions
             .AddHttpMessageHandler<McpNoDeleteHttpHandler>();
         services.AddMcpServer()
             .WithHttpTransport()
+            .WithRequestFilters(f => f.AddCallToolFilter(McpAccessFilter.Create))
             .WithTools((IEnumerable<Type>)ToolTypes(exposeTestTools)); // cast: a list would bind to WithTools<T>(target) and register no tools
         return services;
     }

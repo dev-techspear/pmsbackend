@@ -15,8 +15,8 @@ namespace PMS.API.Security;
 public sealed class McpPatAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     public const string SchemeName = "McpPat";
-    public const string TokenIdClaim = "mcp_token_id";
-    public const string ScopeClaim = "mcp_scope";
+    public const string TokenIdClaim = AppConstants.McpTokenIdClaim;
+    public const string ScopeClaim = AppConstants.McpScopeClaim;
 
     public McpPatAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
