@@ -1,4 +1,4 @@
-namespace PMS.Domain.Constants;
+﻿namespace PMS.Domain.Constants;
 
 public static class AppConstants
 {
@@ -309,4 +309,8 @@ public static class AppConstants
     public const int McpMaxItemsPerCall = 50;
     public const int McpDefaultPageSize = 25;
     public const int McpMaxPageSize = 100;
+    public const string McpTokenNameInvalidMessage = "A token name is required and must be short enough to store.";
+    public const string McpTokenScopesInvalidMessage = "Scopes may only be read and write.";
+    public const string McpTokenLimitMessage = "The personal access token limit for this user has been reached.";
+    public const string McpTokenNotFoundMessage = "That personal access token was not found.";
 }
