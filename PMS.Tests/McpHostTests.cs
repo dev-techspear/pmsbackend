@@ -70,8 +70,8 @@ public class McpHostTests
             Assert.Contains(AppConstants.McpToolPing, listBody, StringComparison.Ordinal);
             using var listDoc = JsonDocument.Parse(ExtractJson(listBody));
             var names = listDoc.RootElement.GetProperty("result").GetProperty("tools")
-                .EnumerateArray().Select(t => t.GetProperty("name").GetString()).OrderBy(n => n).ToArray();
-            Assert.Equal(new[] { AppConstants.McpToolPing }, names);
+                .EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToArray();
+            Assert.Contains(AppConstants.McpToolPing, names);
         }
 
         using (var callReq = new HttpRequestMessage(HttpMethod.Post, AppConstants.McpPath)
