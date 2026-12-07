@@ -60,6 +60,16 @@ public static class AppConstants
 
     // Project chat
     public const int ChatMaxBodyLength = 4000;
+    // List endpoints: ?page=&page_size=&sort=field:asc,other:desc (api-design.md)
+    public const int ListDefaultPageSize = 20;
+    public const int ListMaxPageSize = 100;
+    public const string ListSortAscending = "asc";
+    public const string ListSortDescending = "desc";
+    public const string ListPageInvalidMessage = "page must be 1 or more.";
+    public const string ListPageSizeInvalidMessage = "page_size must be between 1 and 100.";
+    public const string ListSortUnknownFieldMessage = "Cannot sort by";
+    public const string ListSortBadDirectionMessage = "Sort direction must be asc or desc in";
+
     public const int ChatDefaultPageSize = 50;
     public const int ChatMaxPageSize = 100;
     // Project documents (uploaded to blob storage under DocumentBlobPrefix, one shared container)

@@ -120,7 +120,7 @@ public class ProjectService : BaseService<ProjectService>, IProjectService
         }, nameof(CreateProjectAsync));
     }
 
-    public async Task<ProjectListResponseDto> GetProjectsAsync(int skip, int limit, string? search, int? statusId, bool? isArchived, string? publicId = null, int? priorityId = null, int? personId = null)
+    public async Task<ProjectListResponseDto> GetProjectsAsync(int skip, int limit, string? search, int? statusId, bool? isArchived, string? publicId = null, int? priorityId = null, int? personId = null, string? sort = null)
     {
         return await ExecuteAsync(async () =>
         {
@@ -157,8 +157,7 @@ public class ProjectService : BaseService<ProjectService>, IProjectService
             }
 
             var total = await queryable.CountAsync();
-            var items = await queryable
-                .OrderByDescending(p => p.Id)
+            var items = await ListSort.Apply(queryable, sort, ListSort.Projects, p => p.Id)
                 .Skip(skip)
                 .Take(limit)
                 .ToListAsync();

@@ -6,7 +6,7 @@ namespace PMS.Application.Services.Interfaces;
 public interface IProjectService
 {
     System.Threading.Tasks.Task<ProjectResponse> CreateProjectAsync(CreateProjectRequest request, string actorId);
-    System.Threading.Tasks.Task<ProjectListResponseDto> GetProjectsAsync(int skip, int limit, string? search, int? statusId, bool? isArchived, string? publicId = null, int? priorityId = null, int? personId = null);
+    System.Threading.Tasks.Task<ProjectListResponseDto> GetProjectsAsync(int skip, int limit, string? search, int? statusId, bool? isArchived, string? publicId = null, int? priorityId = null, int? personId = null, string? sort = null);
     System.Threading.Tasks.Task<IEnumerable<ProjectTimelineItemDto>> GetTimelineAsync(string? projectType);
     System.Threading.Tasks.Task<IEnumerable<ProjectResponse>> SearchProjectsAsync(string query, int limit);
     System.Threading.Tasks.Task<ProjectResponse?> GetProjectByIdAsync(int projectId);

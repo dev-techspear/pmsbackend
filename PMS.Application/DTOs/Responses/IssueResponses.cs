@@ -35,7 +35,8 @@ public record IssueResponse(
 
 public record IssuePagedResponseDto(
     int Total,
-    IEnumerable<IssueResponse> Items
+    IEnumerable<IssueResponse> Items,
+    PaginationMeta? Pagination = null
 );
 
 public record MilestoneResponse(

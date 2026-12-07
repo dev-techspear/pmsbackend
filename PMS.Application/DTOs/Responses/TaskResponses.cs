@@ -56,7 +56,8 @@ public record TaskTeamRef(int Id, string Name);
 
 public record TaskPagedResponseDto(
     int Total,
-    IEnumerable<TaskResponse> Items
+    IEnumerable<TaskResponse> Items,
+    PaginationMeta? Pagination = null
 );
 
 public record TaskListResponse(

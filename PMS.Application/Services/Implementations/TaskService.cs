@@ -143,7 +143,7 @@ public class TaskService : BaseService<TaskService>, ITaskService
         }, nameof(CreateTaskAsync));
     }
 
-    public async Task<TaskPagedResponseDto> GetTasksAsync(int skip, int limit, int? projectId, int? taskListId, int? statusId, int? assigneeId, int? parentTaskId = null, bool topLevelOnly = false, string? search = null, string? publicId = null, int? priorityId = null, int? personId = null)
+    public async Task<TaskPagedResponseDto> GetTasksAsync(int skip, int limit, int? projectId, int? taskListId, int? statusId, int? assigneeId, int? parentTaskId = null, bool topLevelOnly = false, string? search = null, string? publicId = null, int? priorityId = null, int? personId = null, string? sort = null)
     {
         return await ExecuteAsync(async () =>
         {
@@ -169,7 +169,7 @@ public class TaskService : BaseService<TaskService>, ITaskService
             }
 
             var total = await queryable.CountAsync();
-            var items = await queryable.OrderByDescending(t => t.Id).Skip(skip).Take(limit).ToListAsync();
+            var items = await ListSort.Apply(queryable, sort, ListSort.Tasks, t => t.Id).Skip(skip).Take(limit).ToListAsync();
 
             var stats = await StatsForAsync(items.Select(t => t.Id));
             return new TaskPagedResponseDto(total, items.Select(t => MapToTaskResponse(t, stats.GetValueOrDefault(t.Id))));

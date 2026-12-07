@@ -1,3 +1,5 @@
+using PMS.Application.DTOs.Responses;
+using PMS.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Application.DTOs.Requests;
@@ -46,10 +48,14 @@ public class TasksController : BaseController
         [FromQuery(Name = "status_id")] int? statusId = null,
         [FromQuery(Name = "assignee_id")] int? assigneeId = null,
         [FromQuery(Name = "parent_task_id")] int? parentTaskId = null,
-        [FromQuery(Name = "top_level_only")] bool topLevelOnly = false)
+        [FromQuery(Name = "top_level_only")] bool topLevelOnly = false,
+        [FromQuery] int? page = null,
+        [FromQuery(Name = "page_size")] int? pageSize = null,
+        [FromQuery] string? sort = null)
     {
-        var result = await _taskService.GetTasksAsync(skip, limit, projectId, taskListId, statusId, assigneeId, parentTaskId, topLevelOnly);
-        return OkResult(result);
+        if (ResolveListQuery(page, pageSize, sort, ListSort.Tasks, ref skip, ref limit) is { } invalid) return invalid;
+        var result = await _taskService.GetTasksAsync(skip, limit, projectId, taskListId, statusId, assigneeId, parentTaskId, topLevelOnly, sort: sort);
+        return OkResult(result with { Pagination = PaginationMeta.For(skip, limit, result.Total) });
     }
 
     [HttpGet("{taskId:int}")]

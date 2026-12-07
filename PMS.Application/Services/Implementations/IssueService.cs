@@ -81,7 +81,7 @@ public class IssueService : BaseService<IssueService>, IIssueService
         }, nameof(CreateIssueAsync));
     }
 
-    public async Task<IssuePagedResponseDto> GetIssuesAsync(int skip, int limit, int? projectId, int? statusId, int? assigneeId, int? severityId, string? search = null, string? publicId = null, int? priorityId = null, int? personId = null)
+    public async Task<IssuePagedResponseDto> GetIssuesAsync(int skip, int limit, int? projectId, int? statusId, int? assigneeId, int? severityId, string? search = null, string? publicId = null, int? priorityId = null, int? personId = null, string? sort = null)
     {
         return await ExecuteAsync(async () =>
         {
@@ -104,7 +104,7 @@ public class IssueService : BaseService<IssueService>, IIssueService
             }
 
             var total = await queryable.CountAsync();
-            var items = await queryable.OrderByDescending(i => i.Id).Skip(skip).Take(limit).ToListAsync();
+            var items = await ListSort.Apply(queryable, sort, ListSort.Issues, i => i.Id).Skip(skip).Take(limit).ToListAsync();
             return new IssuePagedResponseDto(total, items.Select(MapToIssueResponse));
         }, nameof(GetIssuesAsync));
     }

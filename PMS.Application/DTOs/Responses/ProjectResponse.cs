@@ -59,7 +59,8 @@ public record ProjectTimelineItemDto(
 
 public record ProjectListResponseDto(
     int Total,
-    IEnumerable<ProjectResponse> Items
+    IEnumerable<ProjectResponse> Items,
+    PaginationMeta? Pagination = null
 );
 
 // Matches ProjectMemberResponse in PMS-backend/app/schemas/project.py.

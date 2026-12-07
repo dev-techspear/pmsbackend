@@ -1,3 +1,5 @@
+using PMS.Application.DTOs.Responses;
+using PMS.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Application.DTOs.Requests;
@@ -64,10 +66,14 @@ public class ProjectsController : BaseController
         [FromQuery] int limit = 100,
         [FromQuery] string? search = null,
         [FromQuery(Name = "status_id")] int? statusId = null,
-        [FromQuery(Name = "is_archived")] bool? isArchived = null)
+        [FromQuery(Name = "is_archived")] bool? isArchived = null,
+        [FromQuery] int? page = null,
+        [FromQuery(Name = "page_size")] int? pageSize = null,
+        [FromQuery] string? sort = null)
     {
-        var result = await _projectService.GetProjectsAsync(skip, limit, search, statusId, isArchived);
-        return OkResult(result);
+        if (ResolveListQuery(page, pageSize, sort, ListSort.Projects, ref skip, ref limit) is { } invalid) return invalid;
+        var result = await _projectService.GetProjectsAsync(skip, limit, search, statusId, isArchived, sort: sort);
+        return OkResult(result with { Pagination = PaginationMeta.For(skip, limit, result.Total) });
     }
 
     [HttpGet("timeline")]
