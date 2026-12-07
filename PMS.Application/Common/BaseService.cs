@@ -30,6 +30,12 @@ public abstract class BaseService<T>
             LogInfo("Completed {Operation}", operationName);
             return result;
         }
+        catch (Exception ex) when (ex is AccessDeniedException or RequestValidationException or ConflictException)
+        {
+            // Expected business outcomes, not failures: Warn, never Error (error-handling.md).
+            LogWarn("Rejected {Operation}: {Reason}", operationName, ex.Message);
+            throw;
+        }
         catch (Exception ex)
         {
             LogError(ex, "Failed {Operation}", operationName);

@@ -60,6 +60,26 @@ public record TaskPagedResponseDto(
     PaginationMeta? Pagination = null
 );
 
+/// <summary>One row of the task-list page: names resolved, task count counted in the database.</summary>
+public record TaskListRowResponse(
+    int Id,
+    int ProjectId,
+    string ProjectName,
+    int? MilestoneId,
+    string? MilestoneName,
+    string Name,
+    string? Description,
+    int TaskCount,
+    DateTime CreatedAt,
+    DateTime? UpdatedAt
+);
+
+public record TaskListPagedResponse(
+    IEnumerable<TaskListRowResponse> Items,
+    int Total,
+    PaginationMeta? Pagination = null
+);
+
 public record TaskListResponse(
     int Id,
     int ProjectId,

@@ -62,6 +62,16 @@ public static class ListSort
         ["created_at"] = (Expression<Func<Issue, DateTime>>)(i => i.CreatedAt),
     });
 
+    public static readonly IReadOnlyDictionary<string, LambdaExpression> TaskLists = Map<TaskList>(new()
+    {
+        ["name"] = (Expression<Func<TaskList, string>>)(t => t.Name),
+        ["project"] = (Expression<Func<TaskList, string>>)(t => t.Project.ProjectName),
+        ["milestone"] = (Expression<Func<TaskList, string?>>)(t => t.Milestone != null ? t.Milestone.MilestoneName : null),
+        ["task_count"] = (Expression<Func<TaskList, int>>)(t => t.Tasks.Count),
+        ["created_at"] = (Expression<Func<TaskList, DateTime>>)(t => t.CreatedAt),
+        ["updated_at"] = (Expression<Func<TaskList, DateTime?>>)(t => t.UpdatedAt),
+    });
+
     private static IReadOnlyDictionary<string, LambdaExpression> Map<T>(Dictionary<string, LambdaExpression> map) =>
         new Dictionary<string, LambdaExpression>(map, StringComparer.Ordinal);
 

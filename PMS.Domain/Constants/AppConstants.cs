@@ -1,4 +1,4 @@
-﻿namespace PMS.Domain.Constants;
+namespace PMS.Domain.Constants;
 
 public static class AppConstants
 {
@@ -69,6 +69,13 @@ public static class AppConstants
     public const string ListPageSizeInvalidMessage = "page_size must be between 1 and 100.";
     public const string ListSortUnknownFieldMessage = "Cannot sort by";
     public const string ListSortBadDirectionMessage = "Sort direction must be asc or desc in";
+
+    // Task lists (BD050)
+    public const string TaskListProjectRequiredMessage = "project_id is required.";
+    public const string TaskListProjectNotFoundMessage = "project_id does not match an existing project.";
+    public const string TaskListNameRequiredMessage = "name is required.";
+    public const string TaskListMilestoneMismatchMessage = "milestone_id must be a milestone of the same project.";
+    public const string TaskListHasTasksMessage = "This task list still has {0} task(s). Move or delete them before deleting the list.";
 
     public const int ChatDefaultPageSize = 50;
     public const int ChatMaxPageSize = 100;

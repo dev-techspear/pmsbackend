@@ -17,6 +17,7 @@ public interface ITaskListService
 {
     System.Threading.Tasks.Task<TaskListResponse> CreateTaskListAsync(CreateTaskListRequest request, string actorId);
     System.Threading.Tasks.Task<IEnumerable<TaskListResponse>> GetTaskListsAsync(int? projectId, string? search = null);
+    System.Threading.Tasks.Task<TaskListPagedResponse> GetTaskListPageAsync(int? projectId, int? milestoneId, string? search, int skip, int limit, string? sort);
     System.Threading.Tasks.Task<TaskListResponse?> GetTaskListByIdAsync(int taskListId);
     System.Threading.Tasks.Task<TaskListResponse?> UpdateTaskListAsync(int taskListId, TaskListUpdateRequest request, string actorId);
     System.Threading.Tasks.Task<bool> DeleteTaskListAsync(int taskListId, string actorId);

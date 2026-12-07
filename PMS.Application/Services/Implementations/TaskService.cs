@@ -323,12 +323,22 @@ public class TaskListService : BaseService<TaskListService>, ITaskListService
     {
         return await ExecuteAsync(async () =>
         {
+            var errors = new List<string>();
+            if (request.ProjectId <= 0) errors.Add(AppConstants.TaskListProjectRequiredMessage);
+            else if (!await _context.Projects.AnyAsync(p => p.Id == request.ProjectId))
+                errors.Add(AppConstants.TaskListProjectNotFoundMessage);
+            if (string.IsNullOrWhiteSpace(request.Name)) errors.Add(AppConstants.TaskListNameRequiredMessage);
+            if (request.ProjectId > 0 && request.MilestoneId.HasValue
+                && !await _context.Milestones.AnyAsync(m => m.Id == request.MilestoneId && m.ProjectId == request.ProjectId))
+                errors.Add(AppConstants.TaskListMilestoneMismatchMessage);
+            if (errors.Count > 0) throw new RequestValidationException(errors);
+
             await _context.EnsureProjectAccessAsync(_scope, request.ProjectId);
             var taskList = new PMS.Domain.Entities.TaskList
             {
                 ProjectId = request.ProjectId,
                 MilestoneId = request.MilestoneId,
-                Name = request.Name,
+                Name = request.Name.Trim(),
                 Description = request.Description,
             };
             _context.TaskLists.Add(taskList);
@@ -353,6 +363,30 @@ public class TaskListService : BaseService<TaskListService>, ITaskListService
         }, nameof(GetTaskListsAsync));
     }
 
+    public async Task<TaskListPagedResponse> GetTaskListPageAsync(int? projectId, int? milestoneId, string? search, int skip, int limit, string? sort)
+    {
+        return await ExecuteAsync(async () =>
+        {
+            var query = _context.TaskLists.ScopeTaskLists(_scope);
+            if (projectId.HasValue) query = query.Where(tl => tl.ProjectId == projectId);
+            if (milestoneId.HasValue) query = query.Where(tl => tl.MilestoneId == milestoneId);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                query = query.Where(tl => tl.Name.ToLower().Contains(term) || tl.Project.ProjectName.ToLower().Contains(term));
+            }
+            var total = await query.CountAsync();
+            var items = await ListSort.Apply(query, sort, ListSort.TaskLists, tl => tl.Id)
+                .Skip(skip).Take(limit)
+                .Select(tl => new TaskListRowResponse(
+                    tl.Id, tl.ProjectId, tl.Project.ProjectName, tl.MilestoneId,
+                    tl.Milestone != null ? tl.Milestone.MilestoneName : null,
+                    tl.Name, tl.Description, tl.Tasks.Count, tl.CreatedAt, tl.UpdatedAt))
+                .ToListAsync();
+            return new TaskListPagedResponse(items, total);
+        }, nameof(GetTaskListPageAsync));
+    }
+
     public async Task<TaskListResponse?> GetTaskListByIdAsync(int taskListId)
     {
         return await ExecuteAsync(async () =>
@@ -369,7 +403,14 @@ public class TaskListService : BaseService<TaskListService>, ITaskListService
             var taskList = await _context.TaskLists.ScopeTaskLists(_scope).Include(tl => tl.Tasks).FirstOrDefaultAsync(tl => tl.Id == taskListId);
             if (taskList == null) return null;
 
-            if (request.Name != null) taskList.Name = request.Name;
+            var errors = new List<string>();
+            if (request.Name != null && string.IsNullOrWhiteSpace(request.Name)) errors.Add(AppConstants.TaskListNameRequiredMessage);
+            if (request.MilestoneId.HasValue
+                && !await _context.Milestones.AnyAsync(m => m.Id == request.MilestoneId && m.ProjectId == taskList.ProjectId))
+                errors.Add(AppConstants.TaskListMilestoneMismatchMessage);
+            if (errors.Count > 0) throw new RequestValidationException(errors);
+
+            if (request.Name != null) taskList.Name = request.Name.Trim();
             if (request.MilestoneId.HasValue) taskList.MilestoneId = request.MilestoneId;
             if (request.Description != null) taskList.Description = request.Description;
 
@@ -384,6 +425,9 @@ public class TaskListService : BaseService<TaskListService>, ITaskListService
         {
             var taskList = await _context.TaskLists.ScopeTaskLists(_scope).FirstOrDefaultAsync(tl => tl.Id == taskListId);
             if (taskList == null) return false;
+            // Deleting a list used to hide only the list and leave its tasks pointing at it. Refuse instead.
+            var taskCount = await _context.Tasks.CountAsync(t => t.TaskListId == taskListId);
+            if (taskCount > 0) throw new ConflictException(string.Format(AppConstants.TaskListHasTasksMessage, taskCount));
             taskList.IsDeleted = true;
             await _context.SaveChangesAsync();
             return true;

@@ -1,4 +1,4 @@
-﻿using PMS.Mcp;
+using PMS.Mcp;
 using System.Text;
 using System.Threading.RateLimiting;
 using System.Text.Json;
@@ -242,6 +242,7 @@ builder.Services.AddControllers(options =>
         options.Filters.Add<PMS.API.Security.AccessScopeFilter>();
         options.Filters.Add<PMS.API.Security.McpPatScopeFilter>();
         options.Filters.Add<PMS.API.Security.AccessDeniedExceptionFilter>();
+        options.Filters.Add<PMS.API.Security.DomainExceptionFilter>();
     })
     .AddJsonOptions(options =>
     {
