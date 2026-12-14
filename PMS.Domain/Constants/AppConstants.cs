@@ -449,6 +449,10 @@ public static class AppConstants
         "task_list_id", "milestone_id", "start_date", "due_date", "tags",
         "estimated_hours", "billing_type",
     ];
+    public const string TaskBillingTypeBillable = "Billable";
+    public static readonly string[] TaskBillingTypes = [TaskBillingTypeBillable, "Non-Billable", "Internal"];
+    /// <summary>Largest value the decimal(10,2) hours columns hold.</summary>
+    public const decimal MaxEstimatedHours = 99999999.99m;
     public const string McpDailyWriteCapMessage = "The daily write cap for this token has been reached.";
     public const string McpMaxItemsRefusedMessage = "That many items in one call is above the allowed maximum.";
     public const string McpIdempotencyKeyInvalidMessage = "The idempotency key is required to be short enough to store.";

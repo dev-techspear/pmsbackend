@@ -38,30 +38,38 @@ public sealed class TaskWriteTools
         string? tags = null,
         DateTime? start_date = null,
         DateTime? due_date = null,
+        decimal? estimated_hours = null,
+        string? billing_type = null,
         bool dryRun = false,
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(task_name))
             return AppConstants.McpTaskNameRequiredMessage;
+        if (InvalidField(estimated_hours, billing_type) is { } invalid)
+            return invalid;
+        var request = new CreateTaskRequest(
+            TaskName: task_name.Trim(),
+            ProjectId: project_id,
+            TaskListId: task_list_id,
+            MilestoneId: milestone_id,
+            AssigneeId: assignee_id,
+            StatusId: status_id,
+            PriorityId: priority_id,
+            Description: description,
+            Tags: tags,
+            StartDate: start_date,
+            DueDate: due_date,
+            EstimatedHours: estimated_hours,
+            BillingType: billing_type ?? AppConstants.TaskBillingTypeBillable,
+            AssigneeIds: OneAssignee(assignee_id));
+
         return await WriteAsync(1, dryRun, idempotencyKey,
-            AppConstants.McpDryRunPrefix + "create_task=" + task_name.Trim(),
+            AppConstants.McpDryRunPrefix + "create_task=" + request.TaskName + " " + McpRequestContext.Json(request),
             async () =>
             {
                 _ctx.EnsurePermission(AppConstants.PermTaskCreate);
-                var created = await _tasks.CreateTaskAsync(new CreateTaskRequest(
-                    TaskName: task_name.Trim(),
-                    ProjectId: project_id,
-                    TaskListId: task_list_id,
-                    MilestoneId: milestone_id,
-                    AssigneeId: assignee_id,
-                    StatusId: status_id,
-                    PriorityId: priority_id,
-                    Description: description,
-                    Tags: tags,
-                    StartDate: start_date,
-                    DueDate: due_date), _ctx.UserId.ToString());
-                return McpRequestContext.Json(created);
+                return McpRequestContext.Json(await _tasks.CreateTaskAsync(request, _ctx.UserId.ToString()));
             }, cancellationToken);
     }
 
@@ -80,6 +88,8 @@ public sealed class TaskWriteTools
         DateTime? start_date = null,
         DateTime? due_date = null,
         string? tags = null,
+        decimal? estimated_hours = null,
+        string? billing_type = null,
         bool dryRun = false,
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default)
@@ -130,15 +140,20 @@ public sealed class TaskWriteTools
                 MilestoneId: milestone_id ?? FieldInt(fields, "milestone_id"),
                 StartDate: start_date ?? FieldDate(fields, "start_date"),
                 DueDate: due_date ?? FieldDate(fields, "due_date"),
-                Tags: tags ?? FieldString(fields, "tags"));
+                Tags: tags ?? FieldString(fields, "tags"),
+                EstimatedHours: estimated_hours ?? FieldDecimal(fields, "estimated_hours"),
+                BillingType: billing_type ?? FieldString(fields, "billing_type"));
         }
         catch (InvalidOperationException ex)
         {
             return ex.Message;
         }
+        if (InvalidField(request.EstimatedHours, request.BillingType) is { } invalid)
+            return invalid;
+        request = request with { AssigneeIds = OneAssignee(request.AssigneeId) };
 
         return await WriteAsync(1, dryRun, idempotencyKey,
-            AppConstants.McpDryRunPrefix + "update_task=" + task_id,
+            AppConstants.McpDryRunPrefix + "update_task=" + task_id + " " + McpRequestContext.Json(request),
             async () =>
             {
                 _ctx.EnsurePermission(AppConstants.PermTaskEdit);
@@ -260,8 +275,14 @@ public sealed class TaskWriteTools
             return ex.Message;
         }
 
+        foreach (var request in requests)
+        {
+            if (InvalidField(request.EstimatedHours, request.BillingType) is { } invalid)
+                return invalid;
+        }
+
         return await WriteAsync(items.Length, dryRun, idempotencyKey,
-            AppConstants.McpDryRunPrefix + "bulk_create_tasks=" + items.Length,
+            AppConstants.McpDryRunPrefix + "bulk_create_tasks=" + items.Length + " " + McpRequestContext.Json(requests),
             async () =>
             {
                 _ctx.EnsurePermission(AppConstants.PermTaskCreate);
@@ -297,7 +318,30 @@ public sealed class TaskWriteTools
             Description: FieldString(fields, "description"),
             Tags: FieldString(fields, "tags"),
             StartDate: FieldDate(fields, "start_date"),
-            DueDate: FieldDate(fields, "due_date"));
+            DueDate: FieldDate(fields, "due_date"),
+            EstimatedHours: FieldDecimal(fields, "estimated_hours"),
+            BillingType: FieldString(fields, "billing_type") ?? AppConstants.TaskBillingTypeBillable,
+            AssigneeIds: OneAssignee(FieldInt(fields, "assignee_id")));
+    }
+
+    /// <summary>The screens show the assignees list, so a single assignee_id has to fill it too (as the assign tool does).</summary>
+    private static int[]? OneAssignee(int? assigneeId) => assigneeId is { } id ? [id] : null;
+
+    private static string? InvalidField(decimal? estimatedHours, string? billingType)
+    {
+        if (estimatedHours is < 0 or > AppConstants.MaxEstimatedHours)
+            return AppConstants.McpFieldInvalidMessage + ": estimated_hours";
+        if (billingType != null && !AppConstants.TaskBillingTypes.Contains(billingType))
+            return AppConstants.McpFieldInvalidMessage + ": billing_type";
+        return null;
+    }
+
+    private static decimal? FieldDecimal(IReadOnlyDictionary<string, JsonElement> f, string name)
+    {
+        if (!f.TryGetValue(name, out var v) || v.ValueKind == JsonValueKind.Null) return null;
+        if (v.ValueKind != JsonValueKind.Number || !v.TryGetDecimal(out var n))
+            throw new InvalidOperationException(AppConstants.McpFieldInvalidMessage + ": " + name);
+        return n;
     }
 
     private static string? FieldString(IReadOnlyDictionary<string, JsonElement> f, string name)
