@@ -45,6 +45,14 @@ public class BlobStorageService : IBlobStorageService
         return blobPath;
     }
 
+    public async Task<byte[]?> DownloadAsync(string blobPath, CancellationToken ct = default)
+    {
+        var blob = _container.Value.GetBlobClient(blobPath);
+        if (!await blob.ExistsAsync(ct)) return null;
+        var result = await blob.DownloadContentAsync(ct);
+        return result.Value.Content.ToArray();
+    }
+
     public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null)
     {
         var container = _container.Value;

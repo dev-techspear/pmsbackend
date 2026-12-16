@@ -123,6 +123,21 @@ public class DocumentFileService : BaseService<DocumentFileService>, IDocumentFi
         }, nameof(GetDownloadAsync));
     }
 
+    public async Task<DocumentContent?> GetContentAsync(int documentId)
+    {
+        return await ExecuteAsync(async () =>
+        {
+            var blobPath = await _context.Documents.ScopeDocuments(_scope)
+                .Where(d => d.Id == documentId)
+                .Select(d => d.BlobPath)
+                .FirstOrDefaultAsync();
+            if (string.IsNullOrEmpty(blobPath)) return null;
+
+            var content = await _blobs.DownloadAsync(blobPath);
+            return content == null ? null : new DocumentContent(Path.GetFileName(blobPath), content);
+        }, nameof(GetContentAsync));
+    }
+
     private async Task ValidateShareTargetsAsync(List<int> roleIds, List<int> userIds)
     {
         if (roleIds.Count > 0 && await _context.Roles.CountAsync(r => roleIds.Contains(r.Id)) != roleIds.Count)

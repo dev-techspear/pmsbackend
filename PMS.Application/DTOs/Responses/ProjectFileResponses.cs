@@ -1,6 +1,7 @@
 namespace PMS.Application.DTOs.Responses;
 
 public record DocumentDownload(string FileName, string Url);
+public record DocumentContent(string FileName, byte[] Content);
 
 public record CredentialResponse(
     int Id,

@@ -64,6 +64,19 @@ public class DocumentsController : BaseController
         return OkResult(result);
     }
 
+    /// <summary>
+    /// The file's bytes for the in-app preview, after the same sharing check as download. Always sent
+    /// as an opaque attachment so an uploaded file can never run as a page on the API's origin.
+    /// </summary>
+    [HttpGet("{documentId:int}/content")]
+    public async Task<IActionResult> Content(int documentId)
+    {
+        var result = await _files.GetContentAsync(documentId);
+        if (result == null) return NotFoundResult("Document not found.");
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(result.Content, "application/octet-stream", result.FileName);
+    }
+
     [HttpPut("{documentId:int}/sharing")]
     public async Task<IActionResult> UpdateSharing(int documentId, [FromBody] DocumentSharingRequest request)
     {
