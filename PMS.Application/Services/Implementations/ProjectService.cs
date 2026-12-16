@@ -309,6 +309,34 @@ public class ProjectService : BaseService<ProjectService>, IProjectService
         }, nameof(UpdateProjectAsync));
     }
 
+    public async Task<ProjectResponse> ChangeProjectStatusAsync(int projectId, int statusId, string actorId)
+    {
+        return await ExecuteAsync(async () =>
+        {
+            var project = await IncludeGraph(_context.Projects).FirstOrDefaultAsync(p => p.Id == projectId)
+                ?? throw new InvalidOperationException(AppConstants.ProjectNotFoundMessage);
+
+            var statuses = await _context.MasterLookups
+                .Where(m => m.Category == AppConstants.CategoryProjectStatus && m.IsActive)
+                .OrderBy(m => m.OrderIndex)
+                .ToListAsync();
+            if (statuses.All(m => m.Id != statusId))
+                throw new InvalidOperationException(string.Format(
+                    AppConstants.ProjectStatusInvalidFormat, string.Join(", ", statuses.Select(m => $"{m.Id}={m.Label}"))));
+
+            if (project.StatusId != statusId)
+            {
+                project.PreviousStatusId = project.StatusId;
+                project.StatusId = statusId;
+                await _context.SaveChangesAsync();
+            }
+
+            var reloaded = await IncludeGraph(_context.Projects).FirstAsync(p => p.Id == projectId);
+            var c = (await GetChildCountsAsync([projectId])).GetValueOrDefault(projectId, default(ChildCounts));
+            return MapToProjectResponse(reloaded, c.Tasks, c.Issues, c.Milestones);
+        }, nameof(ChangeProjectStatusAsync));
+    }
+
     public async Task<bool> DeleteProjectAsync(int projectId, string actorId)
     {
         return await ExecuteAsync(async () =>

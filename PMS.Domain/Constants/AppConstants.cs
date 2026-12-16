@@ -392,6 +392,11 @@ public static class AppConstants
     public const string McpToolCreateTaskListDescription = "Create a task list.";
     public const string McpToolUpdateTaskList = "update_task_list";
     public const string McpToolUpdateTaskListDescription = "Update a task list.";
+    public const string McpToolChangeProjectStatus = "change_project_status";
+    public const string McpToolChangeProjectStatusDescription = "Change a project's status. An invalid status_id is refused with the list of valid ids.";
+    public const string CategoryProjectStatus = "ProjectStatus";
+    public const string ProjectNotFoundMessage = "Project not found.";
+    public const string ProjectStatusInvalidFormat = "That is not a project status. Valid status_id values: {0}.";
     public const string McpToolPlaceTask = "place_task";
     public const string McpToolPlaceTaskDescription = "Place a task on a milestone and/or task list.";
     /// <summary>
@@ -423,6 +428,7 @@ public static class AppConstants
         [McpToolSetPriority] = PermTaskEdit,
         [McpToolAddComment] = PermTaskEdit,
         [McpToolPlaceTask] = PermTaskEdit,
+        [McpToolChangeProjectStatus] = PermProjectEdit,
         [McpToolCreateMilestone] = PermMilestoneCreate,
         [McpToolUpdateMilestone] = PermMilestoneEdit,
         [McpToolCreateTaskList] = PermTaskCreate,
