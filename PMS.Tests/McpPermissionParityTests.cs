@@ -52,6 +52,7 @@ public class McpPermissionParityTests
         [AppConstants.McpToolSetDates] = ("Tasks", "PUT", "/api/v1/tasks/1"),
         [AppConstants.McpToolSetPriority] = ("Tasks", "PUT", "/api/v1/tasks/1"),
         [AppConstants.McpToolAddComment] = ("Tasks", "PUT", "/api/v1/tasks/1"),
+        [AppConstants.McpToolChangeProjectStatus] = ("Projects", "PUT", "/api/v1/projects/1"),
         [AppConstants.McpToolPlaceTask] = ("Tasks", "PUT", "/api/v1/tasks/1"),
         [AppConstants.McpToolCreateMilestone] = ("Milestones", "POST", "/api/v1/milestones"),
         [AppConstants.McpToolUpdateMilestone] = ("Milestones", "PUT", "/api/v1/milestones/1"),
@@ -111,11 +112,13 @@ public class McpPermissionParityTests
         await using var host = await Host.CreateAsync();
         // An Employee without user-view cannot call `users`.
         Assert.True(await host.IsDeniedAsync("internal-without", AppConstants.McpToolUsers, AppConstants.PermUserView));
-        // There is no tool that creates, edits or deletes a project, so a Freelancer without proj-create cannot create one.
+        // No tool creates or deletes a project, and the only one that edits a project changes its status (BD051).
         var registered = await host.RegisteredToolsAsync();
         Assert.DoesNotContain(registered, t => t.Contains("project", StringComparison.OrdinalIgnoreCase)
             && (t.Contains("create") || t.Contains("update") || t.Contains("delete")));
-        Assert.DoesNotContain(AppConstants.McpToolPermissions.Values, p => p is AppConstants.PermProjectCreate or AppConstants.PermProjectEdit or AppConstants.PermProjectDelete);
+        Assert.DoesNotContain(AppConstants.McpToolPermissions.Values, p => p is AppConstants.PermProjectCreate or AppConstants.PermProjectDelete);
+        Assert.Equal([AppConstants.McpToolChangeProjectStatus],
+            AppConstants.McpToolPermissions.Where(t => t.Value == AppConstants.PermProjectEdit).Select(t => t.Key));
         // No tool deletes anything.
         Assert.DoesNotContain(registered, t => t.Contains("delete", StringComparison.OrdinalIgnoreCase) || t.Contains("remove", StringComparison.OrdinalIgnoreCase));
     }

@@ -28,6 +28,7 @@ public class McpNoDeleteTests
         AppConstants.McpToolAddComment,
         AppConstants.McpToolAssign,
         AppConstants.McpToolBulkCreateTasks,
+        AppConstants.McpToolChangeProjectStatus,
         AppConstants.McpToolChangeStatus,
         AppConstants.McpToolCreateMilestone,
         AppConstants.McpToolCreateTask,

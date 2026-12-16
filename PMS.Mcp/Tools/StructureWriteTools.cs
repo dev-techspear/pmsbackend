@@ -13,6 +13,7 @@ public sealed class StructureWriteTools
     private readonly IMilestoneService _milestones;
     private readonly ITaskListService _taskLists;
     private readonly ITaskService _tasks;
+    private readonly IProjectService _projects;
     private readonly IMcpWriteSafetyService _safety;
     private readonly Microsoft.Extensions.Logging.ILogger<StructureWriteTools> _logger;
 
@@ -21,6 +22,7 @@ public sealed class StructureWriteTools
         IMilestoneService milestones,
         ITaskListService taskLists,
         ITaskService tasks,
+        IProjectService projects,
         IMcpWriteSafetyService safety,
         Microsoft.Extensions.Logging.ILogger<StructureWriteTools> logger)
     {
@@ -28,6 +30,7 @@ public sealed class StructureWriteTools
         _milestones = milestones;
         _taskLists = taskLists;
         _tasks = tasks;
+        _projects = projects;
         _safety = safety;
         _logger = logger;
     }
@@ -139,6 +142,20 @@ public sealed class StructureWriteTools
                 MilestoneId: milestone_id,
                 TaskListId: task_list_id), _ctx.UserId.ToString());
             return McpRequestContext.Json(updated);
+        }, cancellationToken);
+
+    [McpServerTool(Name = AppConstants.McpToolChangeProjectStatus, ReadOnly = false, Destructive = false, Idempotent = true),
+        Description(AppConstants.McpToolChangeProjectStatusDescription)]
+    public Task<string> ChangeProjectStatus(
+        int project_id,
+        int status_id,
+        bool dryRun = false,
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default) =>
+        WriteAsync(1, dryRun, idempotencyKey, AppConstants.McpDryRunPrefix + "change_project_status=" + project_id + " status_id=" + status_id, async () =>
+        {
+            _ctx.EnsurePermission(AppConstants.PermProjectEdit);
+            return McpRequestContext.Json(await _projects.ChangeProjectStatusAsync(project_id, status_id, _ctx.UserId.ToString()));
         }, cancellationToken);
 
     private async Task<string> WriteAsync(

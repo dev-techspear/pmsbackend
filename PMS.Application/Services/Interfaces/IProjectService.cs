@@ -13,6 +13,8 @@ public interface IProjectService
     System.Threading.Tasks.Task<bool> ProjectNameExistsAsync(string projectName, int? excludeProjectId = null);
     System.Threading.Tasks.Task<bool> ProjectIdSyncExistsAsync(string projectIdSync, int? excludeProjectId = null);
     System.Threading.Tasks.Task<ProjectResponse?> UpdateProjectAsync(int projectId, ProjectUpdateRequest request, string actorId);
+    /// <summary>Changes only the status, of a project the caller can see, to a ProjectStatus master row.</summary>
+    System.Threading.Tasks.Task<ProjectResponse> ChangeProjectStatusAsync(int projectId, int statusId, string actorId);
     System.Threading.Tasks.Task<bool> DeleteProjectAsync(int projectId, string actorId);
     System.Threading.Tasks.Task<ProjectResponse?> SetArchivedAsync(int projectId, bool isArchived, string actorId);
 

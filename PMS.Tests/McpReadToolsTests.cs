@@ -24,6 +24,7 @@ public class McpReadToolsTests
         AppConstants.McpToolAddComment,
         AppConstants.McpToolAssign,
         AppConstants.McpToolBulkCreateTasks,
+        AppConstants.McpToolChangeProjectStatus,
         AppConstants.McpToolChangeStatus,
         AppConstants.McpToolCreateMilestone,
         AppConstants.McpToolCreateTask,
