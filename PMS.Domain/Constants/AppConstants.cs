@@ -137,6 +137,20 @@ public static class AppConstants
     // Attachments
     public const int ChatMaxAttachments = 5;
     public const int ChatMaxAttachmentBytes = 10 * 1024 * 1024;
+    /// <summary>The content type a stored document is served with. Taken from the extension, never from the uploader,
+    /// who could otherwise label a text file as a web page.</summary>
+    public static readonly IReadOnlyDictionary<string, string> DocumentContentTypes = new Dictionary<string, string>
+    {
+        [".png"] = "image/png", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".gif"] = "image/gif", [".webp"] = "image/webp",
+        [".pdf"] = "application/pdf", [".txt"] = "text/plain", [".csv"] = "text/csv", [".md"] = "text/markdown",
+        [".json"] = "application/json", [".zip"] = "application/zip",
+        [".doc"] = "application/msword",
+        [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        [".xls"] = "application/vnd.ms-excel",
+        [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        [".ppt"] = "application/vnd.ms-powerpoint",
+        [".pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    };
     public static readonly string[] ChatAllowedExtensions =
     [
         ".png", ".jpg", ".jpeg", ".gif", ".webp",

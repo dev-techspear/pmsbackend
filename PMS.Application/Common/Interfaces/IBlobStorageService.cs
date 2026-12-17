@@ -14,5 +14,5 @@ public interface IBlobStorageService
     Task<byte[]?> DownloadAsync(string blobPath, CancellationToken ct = default);
 
     /// <summary>A read-only URL for the blob that expires after <paramref name="validFor"/>.</summary>
-    string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null);
+    string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null, string? contentType = null);
 }

@@ -51,7 +51,7 @@ public class DocumentFileService : BaseService<DocumentFileService>, IDocumentFi
             var userIds = request.RestrictAccess ? request.UserIds.Distinct().ToList() : new List<int>();
             await ValidateShareTargetsAsync(roleIds, userIds);
 
-            var contentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
+            var contentType = ContentTypeFor(fileName);
             var blobPath = $"{AppConstants.DocumentBlobPrefix}/{request.ProjectId}/{Guid.NewGuid():N}/{fileName}";
             await _blobs.UploadAsync(blobPath, file.Content, contentType);
 
@@ -117,8 +117,9 @@ public class DocumentFileService : BaseService<DocumentFileService>, IDocumentFi
             if (string.IsNullOrEmpty(document.BlobPath))
                 return new DocumentDownload(document.Title, document.FileUrl); // legacy link-only document
 
+            // The type is set on the link too, so files stored before the upload check are served safely.
             var url = _blobs.GetReadSasUrl(document.BlobPath, TimeSpan.FromMinutes(AppConstants.DocumentSasMinutes),
-                inline ? null : Path.GetFileName(document.BlobPath));
+                inline ? null : Path.GetFileName(document.BlobPath), ContentTypeFor(document.BlobPath));
             return new DocumentDownload(Path.GetFileName(document.BlobPath), url);
         }, nameof(GetDownloadAsync));
     }
@@ -145,6 +146,9 @@ public class DocumentFileService : BaseService<DocumentFileService>, IDocumentFi
         if (userIds.Count > 0 && await _context.Users.CountAsync(u => userIds.Contains(u.Id)) != userIds.Count)
             throw new InvalidOperationException("One or more selected users do not exist.");
     }
+
+    private static string ContentTypeFor(string fileName) =>
+        AppConstants.DocumentContentTypes.GetValueOrDefault(Path.GetExtension(fileName).ToLowerInvariant(), "application/octet-stream");
 
     private static string SafeFileName(string name)
     {

@@ -28,7 +28,7 @@ public class ProjectSharingTests
         }
         public Task<byte[]?> DownloadAsync(string blobPath, CancellationToken ct = default) =>
             Task.FromResult(Store.TryGetValue(blobPath, out var bytes) ? bytes : null);
-        public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null) => "sas://" + blobPath;
+        public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null, string? contentType = null) => "sas://" + blobPath + "?type=" + contentType;
     }
 
     private static ICredentialProtector Protector(string? key = null) =>
@@ -167,6 +167,20 @@ public class ProjectSharingTests
         Assert.Null(await (await w.FilesAsync(w.OtherRole)).GetDownloadAsync(doc.Id));
         Assert.Null(await (await w.FilesAsync(w.SameRole)).GetDownloadAsync(doc.Id));
         Assert.StartsWith("sas://pms/documents/", (await (await w.FilesAsync(w.Uploader)).GetDownloadAsync(doc.Id))!.Url);
+    }
+
+    [Fact]
+    public async Task The_served_type_comes_from_the_extension_not_from_the_uploader()
+    {
+        Assert.Equal(PMS.Domain.Constants.AppConstants.DocumentAllowedExtensions.ToHashSet(),
+            PMS.Domain.Constants.AppConstants.DocumentContentTypes.Keys.ToHashSet());
+
+        using var w = await BuildAsync();
+        var svc = await w.FilesAsync(w.Uploader);
+        var doc = await svc.UploadDocumentAsync(Req(w, false), new("page.txt", "text/html", "<script>1</script>"u8.ToArray()));
+
+        Assert.Equal("text/plain", doc.FileType);
+        Assert.EndsWith("?type=text/plain", (await svc.GetDownloadAsync(doc.Id, inline: true))!.Url);
     }
 
     [Fact]

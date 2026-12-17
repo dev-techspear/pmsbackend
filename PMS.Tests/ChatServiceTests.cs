@@ -20,7 +20,7 @@ public class ChatServiceTests
         public Task<string> UploadAsync(string blobPath, byte[] content, string contentType, CancellationToken ct = default)
             => Task.FromResult(blobPath);
         public Task<byte[]?> DownloadAsync(string blobPath, CancellationToken ct = default) => Task.FromResult<byte[]?>(null);
-        public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null) => blobPath;
+        public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null, string? contentType = null) => blobPath;
     }
 
     // A fresh service (with its own access scope) per caller, like one request per user.

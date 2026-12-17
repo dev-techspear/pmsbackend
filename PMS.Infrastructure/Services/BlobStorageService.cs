@@ -53,7 +53,7 @@ public class BlobStorageService : IBlobStorageService
         return result.Value.Content.ToArray();
     }
 
-    public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null)
+    public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null, string? contentType = null)
     {
         var container = _container.Value;
         var blob = container.GetBlobClient(blobPath);
@@ -66,6 +66,8 @@ public class BlobStorageService : IBlobStorageService
         };
         if (!string.IsNullOrEmpty(downloadFileName))
             builder.ContentDisposition = $"attachment; filename=\"{downloadFileName.Replace("\"", "_")}\"";
+        if (!string.IsNullOrEmpty(contentType))
+            builder.ContentType = contentType;
         builder.SetPermissions(BlobSasPermissions.Read);
         return blob.GenerateSasUri(builder).ToString();
     }
