@@ -202,7 +202,8 @@ public class DocumentService : BaseService<DocumentService>, IDocumentService
         d.ProjectId, d.UploadedByEmail, d.CreatedAt, d.UpdatedAt,
         d.BlobPath != null, d.RestrictAccess,
         d.RoleAccess.Select(r => r.RoleId).ToList(), d.UserAccess.Select(u => u.UserId).ToList(),
-        CanManage(d, s)
+        CanManage(d, s),
+        d.BlobPath != null ? Path.GetFileName(d.BlobPath) : null
     );
 }
 

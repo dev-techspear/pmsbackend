@@ -460,6 +460,7 @@ public class ChatEndToEndTests : IDisposable
     {
         public Task<string> UploadAsync(string blobPath, byte[] content, string contentType, CancellationToken ct = default)
             => Task.FromResult(blobPath);
+        public Task<byte[]?> DownloadAsync(string blobPath, CancellationToken ct = default) => Task.FromResult<byte[]?>(null);
         public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null)
             => "https://storage.test.local/" + blobPath;
     }

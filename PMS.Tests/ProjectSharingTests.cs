@@ -26,6 +26,8 @@ public class ProjectSharingTests
             Store[blobPath] = content;
             return Task.FromResult(blobPath);
         }
+        public Task<byte[]?> DownloadAsync(string blobPath, CancellationToken ct = default) =>
+            Task.FromResult(Store.TryGetValue(blobPath, out var bytes) ? bytes : null);
         public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null) => "sas://" + blobPath;
     }
 
@@ -165,6 +167,23 @@ public class ProjectSharingTests
         Assert.Null(await (await w.FilesAsync(w.OtherRole)).GetDownloadAsync(doc.Id));
         Assert.Null(await (await w.FilesAsync(w.SameRole)).GetDownloadAsync(doc.Id));
         Assert.StartsWith("sas://pms/documents/", (await (await w.FilesAsync(w.Uploader)).GetDownloadAsync(doc.Id))!.Url);
+    }
+
+    [Fact]
+    public async Task Preview_content_follows_the_same_sharing_rules_as_download()
+    {
+        using var w = await BuildAsync();
+        var doc = await (await w.FilesAsync(w.Uploader)).UploadDocumentAsync(Req(w, true, users: [w.SharedUser.Id]), Txt());
+
+        Assert.Equal("plan.txt", doc.FileName);
+        Assert.Null(await (await w.FilesAsync(w.OtherRole)).GetContentAsync(doc.Id));
+        Assert.Null(await (await w.FilesAsync(w.SameRole)).GetContentAsync(doc.Id));
+        foreach (var allowed in new[] { w.Uploader, w.SharedUser, w.Admin })
+        {
+            var content = await (await w.FilesAsync(allowed)).GetContentAsync(doc.Id);
+            Assert.Equal("plan.txt", content!.FileName);
+            Assert.Equal("hello"u8.ToArray(), content.Content);
+        }
     }
 
     [Fact]

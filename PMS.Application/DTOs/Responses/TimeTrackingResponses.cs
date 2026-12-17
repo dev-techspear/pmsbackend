@@ -57,7 +57,8 @@ public record DocumentResponse(
     bool RestrictAccess = false,
     IReadOnlyList<int>? SharedRoleIds = null,
     IReadOnlyList<int>? SharedUserIds = null,
-    bool CanManage = false
+    bool CanManage = false,
+    string? FileName = null
 );
 
 public record ProjectGroupResponse(

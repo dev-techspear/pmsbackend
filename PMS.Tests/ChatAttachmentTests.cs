@@ -31,6 +31,7 @@ public class ChatAttachmentTests
             Store[blobPath] = content;
             return Task.FromResult(blobPath);
         }
+        public Task<byte[]?> DownloadAsync(string blobPath, CancellationToken ct = default) => Task.FromResult<byte[]?>(null);
         public string GetReadSasUrl(string blobPath, TimeSpan validFor, string? downloadFileName = null) => blobPath;
     }
 

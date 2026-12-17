@@ -8,6 +8,8 @@ public interface IDocumentFileService
     System.Threading.Tasks.Task<DocumentResponse> UploadDocumentAsync(UploadDocumentRequest request, DocumentUploadFile file);
     System.Threading.Tasks.Task<DocumentResponse?> UpdateSharingAsync(int documentId, DocumentSharingRequest request);
     System.Threading.Tasks.Task<DocumentDownload?> GetDownloadAsync(int documentId, bool inline = false);
+    /// <summary>The file's bytes for the in-app preview; null when unseen, missing or a link-only document.</summary>
+    System.Threading.Tasks.Task<DocumentContent?> GetContentAsync(int documentId);
 }
 
 public interface ICredentialService
