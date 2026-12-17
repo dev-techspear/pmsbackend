@@ -133,7 +133,7 @@ public static class DbInitializer
             ["IssueClassification"] = ["None", "Security", "Crash/Hang", "Data Loss", "Performance", "UI/UX Usability", "Other Bugs", "Feature (New)", "Enhancement"],
             ["ProjectType"] = ["Internal", "External"],
             ["ProjectBillingModel"] = ["T&M", "Fixed Price", "Retainer", "Non-Billable"],
-            ["TaskBillingType"] = ["Billable", "Non-Billable", "Internal"],
+            ["TaskBillingType"] = PMS.Domain.Constants.AppConstants.TaskBillingTypes,
             ["MilestoneStatus"] = ["Planning", "Active", "In Progress", "On Hold", "Completed", "Cancelled"],
         };
 

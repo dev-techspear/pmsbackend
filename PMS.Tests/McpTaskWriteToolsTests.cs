@@ -97,6 +97,141 @@ public class McpTaskWriteToolsTests
     }
 
     [Fact]
+    public async Task Create_task_saves_hours_billing_type_and_fills_assignees()
+    {
+        await using var host = await Host.CreateAsync();
+        var userId = await UserIdAsync(host);
+
+        await CallAsync(host, AppConstants.McpToolCreateTask, new
+        {
+            task_name = "Hours create", project_id = host.ProjectId, task_list_id = host.TaskListId,
+            assignee_id = userId, estimated_hours = 12.5m, billing_type = "Internal",
+        });
+        await CallAsync(host, AppConstants.McpToolCreateTask, new { task_name = "Defaults", project_id = host.ProjectId });
+
+        var saved = await TaskAsync(host, "Hours create");
+        Assert.Equal(12.5m, saved.EstimatedHours);
+        Assert.Equal("Internal", saved.BillingType);
+        Assert.Equal([userId], saved.Assignees.Select(u => u.Id));
+        var plain = await TaskAsync(host, "Defaults");
+        Assert.Null(plain.EstimatedHours);
+        Assert.Equal(AppConstants.TaskBillingTypeBillable, plain.BillingType);
+        Assert.Empty(plain.Assignees);
+    }
+
+    [Fact]
+    public async Task Bulk_create_saves_hours_billing_type_and_fills_assignees()
+    {
+        await using var host = await Host.CreateAsync();
+        var userId = await UserIdAsync(host);
+
+        await CallAsync(host, AppConstants.McpToolBulkCreateTasks, new
+        {
+            project_id = host.ProjectId, task_list_id = host.TaskListId,
+            tasks_json = JsonSerializer.Serialize(new[] { new { task_name = "Hours bulk", assignee_id = userId, estimated_hours = 3.25m, billing_type = "Non-Billable" } }),
+        });
+
+        var saved = await TaskAsync(host, "Hours bulk");
+        Assert.Equal(3.25m, saved.EstimatedHours);
+        Assert.Equal("Non-Billable", saved.BillingType);
+        Assert.Equal([userId], saved.Assignees.Select(u => u.Id));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Update_task_saves_hours_billing_type_and_assignees_and_leaves_them_when_not_sent(bool throughFieldsJson)
+    {
+        await using var host = await Host.CreateAsync();
+        var userId = await UserIdAsync(host);
+        await CallAsync(host, AppConstants.McpToolCreateTask, new { task_name = "Hours update", project_id = host.ProjectId });
+        var id = (await TaskAsync(host, "Hours update")).Id;
+
+        object args = throughFieldsJson
+            ? new { task_id = id, fields_json = JsonSerializer.Serialize(new { assignee_id = userId, estimated_hours = 8m, billing_type = "Non-Billable" }) }
+            : new { task_id = id, assignee_id = userId, estimated_hours = 8m, billing_type = "Non-Billable" };
+        await CallAsync(host, AppConstants.McpToolUpdateTask, args);
+        await CallAsync(host, AppConstants.McpToolUpdateTask, new { task_id = id, description = "only this" });
+
+        var saved = await TaskAsync(host, "Hours update");
+        Assert.Equal("only this", saved.Description);
+        Assert.Equal(8m, saved.EstimatedHours);
+        Assert.Equal("Non-Billable", saved.BillingType);
+        Assert.Equal([userId], saved.Assignees.Select(u => u.Id));
+    }
+
+    [Theory]
+    [InlineData("\"estimated_hours\":-1", "estimated_hours")]
+    [InlineData("\"estimated_hours\":100000000", "estimated_hours")]
+    [InlineData("\"estimated_hours\":\"ten\"", "estimated_hours")]
+    [InlineData("\"billing_type\":\"Free\"", "billing_type")]
+    public async Task A_bad_hours_or_billing_value_saves_nothing(string badField, string fieldName)
+    {
+        await using var host = await Host.CreateAsync();
+        await CallAsync(host, AppConstants.McpToolCreateTask, new { task_name = "Guarded", project_id = host.ProjectId });
+        var id = (await TaskAsync(host, "Guarded")).Id;
+
+        var update = await CallAsync(host, AppConstants.McpToolUpdateTask,
+            new { task_id = id, fields_json = "{\"description\":\"must not apply\"," + badField + "}" });
+        var bulk = await CallAsync(host, AppConstants.McpToolBulkCreateTasks,
+            new { project_id = host.ProjectId, tasks_json = "[{\"task_name\":\"Never A\"},{\"task_name\":\"Never B\"," + badField + "}]" });
+
+        Assert.Contains(AppConstants.McpFieldInvalidMessage + ": " + fieldName, update, StringComparison.Ordinal);
+        Assert.Contains(AppConstants.McpFieldInvalidMessage + ": " + fieldName, bulk, StringComparison.Ordinal);
+        Assert.Null((await TaskAsync(host, "Guarded")).Description);
+        using var scope = host.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.False(await db.Tasks.AnyAsync(t => t.TaskName.StartsWith("Never")));
+    }
+
+    [Fact]
+    public async Task Dry_run_shows_hours_and_billing_type_and_writes_nothing()
+    {
+        await using var host = await Host.CreateAsync();
+        await CallAsync(host, AppConstants.McpToolCreateTask, new { task_name = "Dry target", project_id = host.ProjectId });
+        var id = (await TaskAsync(host, "Dry target")).Id;
+        var values = new { estimated_hours = 6.5m, billing_type = "Internal" };
+
+        var bodies = new[]
+        {
+            await CallAsync(host, AppConstants.McpToolCreateTask, new { task_name = "Dry new", values.estimated_hours, values.billing_type, dryRun = true }),
+            await CallAsync(host, AppConstants.McpToolUpdateTask, new { task_id = id, values.estimated_hours, values.billing_type, dryRun = true }),
+            await CallAsync(host, AppConstants.McpToolBulkCreateTasks,
+                new { tasks_json = JsonSerializer.Serialize(new[] { new { task_name = "Dry bulk", values.estimated_hours, values.billing_type } }), dryRun = true }),
+        };
+
+        Assert.All(bodies, body =>
+        {
+            Assert.Contains("6.5", body, StringComparison.Ordinal);
+            Assert.Contains("Internal", body, StringComparison.Ordinal);
+        });
+        Assert.Null((await TaskAsync(host, "Dry target")).EstimatedHours);
+        using var scope = host.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Equal(["Dry target"], await db.Tasks.Where(t => t.TaskName.StartsWith("Dry")).Select(t => t.TaskName).ToListAsync());
+    }
+
+    private static async System.Threading.Tasks.Task<string> CallAsync(Host host, string tool, object arguments)
+    {
+        using var req = Rpc(host.Pat, CallJson(1, tool, JsonSerializer.Serialize(arguments)));
+        return ExtractJson(await (await host.Client.SendAsync(req)).Content.ReadAsStringAsync());
+    }
+
+    private static async System.Threading.Tasks.Task<PMS.Domain.Entities.Task> TaskAsync(Host host, string name)
+    {
+        using var scope = host.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.Tasks.Include(t => t.Assignees).SingleAsync(t => t.TaskName == name);
+    }
+
+    private static async System.Threading.Tasks.Task<int> UserIdAsync(Host host)
+    {
+        using var scope = host.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.Users.OrderBy(u => u.Id).Select(u => u.Id).FirstAsync();
+    }
+
+    [Fact]
     public async Task Bulk_create_keeps_every_field_and_a_bad_item_creates_nothing()
     {
         await using var host = await Host.CreateAsync();
